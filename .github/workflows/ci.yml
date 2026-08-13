@@ -1,0 +1,74 @@
+# Release build for Bibliograf.
+#
+# On a version tag (v*), build the single-file Windows exe, smoke-test that it really
+# composes a .docx, and publish it to the GitHub Release together with the licence
+# notices and a GPL sec.6d source pointer. The LIVE browser app (bibliograf.eu) is a
+# separate concern: Cloudflare Pages' git integration builds packaging/build_www.py
+# and deploys it on push -- CI does not touch the online bundle.
+#
+# The build is NOT bit-reproducible (PyInstaller PE timestamps); we pin the INPUTS
+# (packaging/requirements-build.txt + these runner/Python versions), not the bytes.
+
+name: Release build
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write        # create the Release and upload its assets
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned build deps
+        run: pip install -r packaging/requirements-build.txt
+      - name: Build the single-file exe
+        run: python packaging/build_exe.py
+      - name: Smoke test (the frozen exe composes a real .docx)
+        shell: bash
+        run: ./build/exe/bibliograf.exe --selftest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bibliograf-exe
+          path: build/exe/bibliograf.exe
+          if-no-files-found: error
+
+  release:
+    needs: build-windows-exe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bibliograf-exe
+          path: dist
+      - name: Assemble THIRD-PARTY-NOTICES.txt
+        run: python packaging/make_notices.py > dist/THIRD-PARTY-NOTICES.txt
+      - name: SOURCE.txt (GPL sec.6d -- where to get the source)
+        run: |
+          {
+            echo "Bibliograf ${GITHUB_REF_NAME} -- Corresponding Source (GNU GPL v3)."
+            echo "Repository: https://github.com/${GITHUB_REPOSITORY}"
+            echo "Tag:        ${GITHUB_REF_NAME}"
+            echo "Commit:     ${GITHUB_SHA}"
+          } > dist/SOURCE.txt
+      - name: Assert the GPL LICENSE is present before publishing
+        run: test -s LICENSE
+      - name: Publish the Release
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          files: |
+            dist/bibliograf.exe
+            dist/THIRD-PARTY-NOTICES.txt
+            dist/SOURCE.txt
+            LICENSE

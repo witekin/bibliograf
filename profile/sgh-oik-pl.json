@@ -1,0 +1,462 @@
+{
+  "_meta": {
+    "name": "Organizacja i Kierowanie (SGH)",
+    "in_one_sentence": {
+      "pl": "Typografia wykazu przepisana z wydruku czasopisma „Organizacja i Kierowanie” (Szkoła Główna Handlowa w Warszawie): tytuł kursywą, nazwa czasopisma w cudzysłowie, elementy opisu oddzielone przecinkami.",
+      "en": "List typography transcribed from a printed issue of the journal \"Organizacja i Kierowanie\" (SGH Warsaw School of Economics): title in italics, journal name in quotation marks, description elements separated by commas."
+    },
+    "choose_when": {
+      "pl": "Rozprawa lub artykuł w języku polskim, gdy zapis ma odpowiadać praktyce polskich czasopism z zakresu nauk o zarządzaniu. Profil domyślny.",
+      "en": "A dissertation or article in Polish, when the referencing is to follow the practice of Polish management-science journals. The default profile."
+    },
+    "recognize_by": {
+      "pl": [
+        "rok w nawiasie zaraz po nazwisku: „Kowalski J. (2020),”",
+        "tytuł kursywą, nazwa czasopisma w cudzysłowie",
+        "wydawca przed miejscem: „PWN, Warszawa”",
+        "skróty za językiem pozycji: „s.” przy polskiej, „pp.” przy angielskiej",
+        "pozycje numerowane"
+      ],
+      "en": [
+        "year in parentheses right after the surname: \"Kowalski J. (2020),\"",
+        "title in italics, journal name in quotation marks",
+        "publisher before place: \"PWN, Warszawa\"",
+        "abbreviations follow the entry's language: \"s.\" for Polish, \"pp.\" for English",
+        "numbered entries"
+      ]
+    },
+    "requires": {
+      "pl": "Zakres stron przy artykule w czasopiśmie. Przy rozdziale w pracy zbiorowej zakres stron jest zalecany, lecz nieobowiązkowy — zgodnie ze wzorcami źródła.",
+      "en": "A page range for a journal article. For a chapter in an edited volume the page range is recommended but not mandatory — in line with the source's own patterns."
+    },
+    "one_departure_from_source": {
+      "pl": "Rok wydania umieszczono przy nazwisku autora, a nie na końcu opisu. Źródłowe czasopismo stosuje odsyłacze numeryczne, w których pozycja roku jest dowolna; w systemie autor–data rok współtworzy adres odsyłacza i musi stać przy nazwisku.",
+      "en": "The year of publication is placed next to the author's surname rather than at the end of the entry. The source journal uses numeric references, in which the year's position is free; in an author–date system the year is part of the in-text reference and must stand next to the surname."
+    },
+    "version": "1.0",
+    "sources": {
+      "entry_typography": "Organizacja i Kierowanie no. 3/2018 (182), analysis of the font flags in the PDF — italics on the title, journal in quotation marks without italics, commas between elements, publisher before place",
+      "_discrepancy_within_OiK": "OiK has TWO inconsistent patterns and the profile follows the published one, not the declared one. The author-guidelines page (econjournals.sgh.waw.pl/OiK/about/submissions) gives the year in square brackets, the journal name in italics, the article title in roman, and the volume notation as '18(4): 63-89'. The published issue 3/2018 does the opposite: title in italics, journal in quotation marks, 'Vol. 5, No. 2, pp. 121-139'. That page contradicts itself — its text says the journal title goes in quotation marks, yet every example beneath it sets the journal in italics. We followed the printed issue, because it was the one named as the reference and because it shows what the editors actually typeset. Should a reviewer ask, the answer is here.",
+      "legal_acts": "Editorial guidelines for authors, C.H. Beck — Dz.U. without a space, Dz.Urz. UE, t.j., ze zm., names of secondary-law acts in lowercase",
+      "alphabetical_ordering": "PN-80/N-01223 Alphabetical ordering — a diacritic letter treated as separate, placed after its base letter",
+      "en_dash": "A. Wolański, Edycja tekstów, WN PWN — en dash without spaces in numeric ranges"
+    },
+    "user_decisions": {
+      "citation_bracket": "round — the common bracket in the author–date system, consistent with international practice",
+      "sections": "legal acts + literature + internet sources — one of the two divisions permitted by the SGH Publishing House",
+      "numbering": "enabled by default; turned off with the single switch below"
+    }
+  },
+  "citation": {
+    "brackets": [
+      "(",
+      ")"
+    ],
+    "author_year_separator": ", ",
+    "before_page_separator": ", ",
+    "works_separator": "; ",
+    "works_order": "chronological",
+    "shortening_threshold": 3,
+    "merge_same_author_years": true
+  },
+  "authors": {
+    "format": "{surname} {initials}",
+    "initials_separator": " ",
+    "initial_dot": true,
+    "authors_separator": ", ",
+    "before_last_separator": ", ",
+    "all_in_bibliography": true,
+    "prefixes_ignored_in_sorting": [
+      "de",
+      "del",
+      "della",
+      "von",
+      "van",
+      "van der",
+      "du",
+      "da",
+      "di",
+      "le",
+      "la",
+      "ten",
+      "ter"
+    ],
+    "_note": "OiK uses no conjunction before the last author — commas only: 'Campbell K., Jerzemowska M., Najman K.,'. all_in_bibliography=true: shortening to 'i in.' (et al.) applies only to the in-text reference."
+  },
+  "year": {
+    "brackets": [
+      "(",
+      ")"
+    ],
+    "position": "after_authors",
+    "separator_after": ", ",
+    "no_date": "b.d."
+  },
+  "italics": [
+    "title",
+    "subtitle",
+    "container_title"
+  ],
+  "document_language": "pl",
+  "section_title": "Bibliografia",
+  "_note_document_language": "Controls the punctuation that belongs to the sentence, not to the title: the quotation marks around the journal name. Description abbreviations (s./pp., (red.)/(eds.), [w:]/[in:]) are handled separately, following the ENTRY's language.",
+  "journal": {
+    "italics": false,
+    "quotes": {
+      "pl": [
+        "„",
+        "”"
+      ],
+      "en": [
+        "“",
+        "”"
+      ],
+      "de": [
+        "„",
+        "“"
+      ]
+    }
+  },
+  "pages": {
+    "abbrev": {
+      "pl": "s.",
+      "en": "pp.",
+      "de": "S."
+    },
+    "abbrev_single": {
+      "pl": "s.",
+      "en": "p.",
+      "de": "S."
+    },
+    "dash": "–",
+    "position": "before"
+  },
+  "volume_issue": {
+    "pl": {
+      "volume": "t. {volume}",
+      "issue": "nr {issue}",
+      "separator": ", "
+    },
+    "en": {
+      "volume": "Vol. {volume}",
+      "issue": "No. {issue}",
+      "separator": ", "
+    },
+    "de": {
+      "volume": "Bd. {volume}",
+      "issue": "Nr. {issue}",
+      "separator": ", "
+    }
+  },
+  "edition": {
+    "pl": "wyd. {edition}",
+    "en": "{edition} ed.",
+    "_note": "Arabic numerals; give the edition only when it is other than the first (consistent across all Polish sources)."
+  },
+  "editor": {
+    "pl": {
+      "one": "(red.)",
+      "many": "(red.)"
+    },
+    "en": {
+      "one": "(ed.)",
+      "many": "(eds.)"
+    },
+    "de": {
+      "one": "(Hrsg.)",
+      "many": "(Hrsg.)"
+    },
+    "position_in_chapter": "after_title",
+    "_note": "OiK is inconsistent here: for Polish entries the editor stands AFTER the volume title, for English ones BEFORE. Normalized to 'after the title' (position_in_chapter=after_title), i.e. the Polish variant, because the document is Polish."
+  },
+  "in_collective": {
+    "pl": "[w:]",
+    "en": "[in:]",
+    "de": "[in:]"
+  },
+  "translator_phrase": {
+    "pl": "tłum. {people}",
+    "en": "transl. {people}",
+    "de": "übers. {people}",
+    "_note": "Initial before the surname, even when the author is written surname-first — as in Polish publishing practice."
+  },
+  "publisher_place": {
+    "order": "publisher_place",
+    "separator": ", ",
+    "_note": "OiK: 'Wydawnictwo Naukowe PWN, Warszawa'. The continental family (publisher before place)."
+  },
+  "access": {
+    "template": "({date})",
+    "label": "",
+    "date_format": "%d.%m.%Y",
+    "_note": "OiK gives the date alone in parentheses, without the word 'dostęp' (accessed): '(12.11.2018)'. Unusual against the rest of Polish practice, but consistent throughout the issue."
+  },
+  "doi": {
+    "template": "https://doi.org/{doi}",
+    "prefix": "",
+    "access_date_with_doi": false
+  },
+  "legal_acts": {
+    "gazette_pl": "Dz.U.",
+    "gazette_eu": "Dz.Urz. UE",
+    "gazette_ec": "Dz.Urz. WE",
+    "consolidated_text": "t.j. ",
+    "as_amended": " ze zm.",
+    "act_date_format": "%-d.%-m.%Y r.",
+    "lowercase_secondary_law": true,
+    "_note": "All from the C.H. Beck guidelines. Dz.U. WITHOUT a space. The year in the gazette reference only when it differs from the act's date. Names of EU regulations, directives and decisions in lowercase; treaties capitalized."
+  },
+  "microtypography": {
+    "nonbreaking_spaces": true,
+    "single_letter_conjunctions": true,
+    "_note": "Non-breaking space between initials, after an abbreviation before a number, and after single-letter conjunctions. The first two rules are a typesetting requirement (Wolański); the third is a custom of Polish typesetting, not a norm — hence a separate switch."
+  },
+  "sorting": {
+    "alphabet": "aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż",
+    "keys": [
+      "first_author_surname",
+      "one_author_before_many",
+      "year",
+      "suffix",
+      "title"
+    ],
+    "_note": "PN-80/N-01223: ą after a, ł as a separate block after l, ż after ź. An author's sole-authored works before co-authored ones. Do not rely on the operating system's or Word's sorting."
+  },
+  "sections": {
+    "order": [
+      "akty_prawne",
+      "literatura",
+      "zrodla_danych"
+    ],
+    "names": {
+      "akty_prawne": "Akty prawne",
+      "literatura": "Literatura",
+      "zrodla_danych": "Źródła danych"
+    },
+    "type_assignment": {
+      "akty_prawne": [
+        "legal_act_pl",
+        "legal_act_eu"
+      ],
+      "zrodla_danych": [
+        "database",
+        "dataset"
+      ],
+      "literatura": "*"
+    },
+    "_note": "The „Źródła internetowe” (internet sources) section was dropped: it is a category of medium, not of content, and separating it from the literature forces a reader coming from a reference to search two lists. A report with a URL and an office web page ended up in different sections only because of the chosen type. In its place a „Źródła danych” (data sources) section — the empirical base that a reviewer of an empirical dissertation looks for separately.",
+    "acts_sorting": "rank_and_date_descending"
+  },
+  "numbering": {
+    "enabled": true,
+    "template": "{n}.",
+    "continuous_across_sections": true,
+    "_note": "continuous_across_sections=true, because in an author–date system the number is not the reference address, only a counter for talking about the list; three independent runs of \"1, 2, 3\" make it useless. enabled=false gives unnumbered entries with a hanging indent (the 'Bibliografia' style from the dissertation template)."
+  },
+  "templates": {
+    "book": "{author_or_institution} ({year}), *{title}⟨. {subtitle}⟩*⟨, t. {volume}⟩⟨, {translator}⟩⟨, {edition}⟩⟨, {series}⟩⟨, {imprint}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "edited_book": "{editors} {ed_marker} ({year}), *{title}⟨. {subtitle}⟩*⟨, t. {volume}⟩⟨, {edition}⟩⟨, {series}⟩⟨, {imprint}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "chapter": "{author_or_institution} ({year}), *{title}*, {in_marker} *{container_title}*, {editors_in_description} {ed_marker}⟨, {translator}⟩⟨, {edition}⟩⟨, {series}⟩⟨, {imprint}⟩⟨, {pages}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "article": "{author_or_institution} ({year}), *{title}*, {journal}⟨ [{status}]⟩⟨, {volume_issue}⟩⟨, {pages}⟩⟨, nr art. {article_number}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "newspaper_article": "{author_or_institution} ({year}), *{title}*, {journal}⟨, {publication_date}⟩⟨, {pages}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "conference_paper": "{author_or_institution} ({year}), *{title}*, {in_marker} *{conference}*, {conference_place}, {conference_date}⟨, {imprint}⟩⟨, {pages}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "report": "{author_or_institution} ({year}), *{title}*⟨, {series}⟩⟨, {imprint}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "working_paper": "{author_or_institution} ({year}), *{title}*, {series}⟨ [{status}]⟩⟨, {issuing_institution}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "thesis": "{authors} ({year}), *{title}*, {thesis_type}, {awarding_institution}⟨, {place}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "standard": "{institution} ({year}), *{standard_number} {title}*⟨, {imprint}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "webpage": "{author_or_institution} ({year}), *{title}*⟨, {url}⟩⟨ {access_date}⟩.",
+    "blog": "{author_or_institution} ({year}), *{title}*, {journal}⟨, {publication_date}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "database": "{institution} ({year}), *{title}*, {repository}⟨, {url}⟩⟨ {access_date}⟩.",
+    "dataset": "{institution} ({year}), *{title}* [zbiór danych]⟨, {repository}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "encyclopedia": "{author_or_institution} ({year}), *{title}*, {in_marker} *{container_title}*⟨, {editors_in_description} {ed_marker}⟩⟨, {edition}⟩⟨, {imprint}⟩⟨, {pages}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "software": "{author_or_institution} ({year}), *{title}*⟨, wersja {version}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "legal_act_pl": "{title} ({gazette}{as_amended}).",
+    "legal_act_eu": "{title} ({gazette})⟨, {url}⟩⟨ {access_date}⟩."
+  },
+  "alternative_fields": {
+    "report": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "article": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "newspaper_article": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "blog": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "encyclopedia": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "book": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "conference_paper": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "chapter": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "working_paper": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "_note": "„At least one of” groups. The originator is sometimes an organization, not a person — AXELOS issues PRINCE2, PMI issues PMBOK, OECD issues books and reports. Requiring a surname in such entries would force one in artificially or leave the entry authorless, while an institution entered earlier simply vanished, because the templates took {authors}."
+  },
+  "_note_on_pages": [
+    "Pages are REQUIRED for a journal article and OPTIONAL for a",
+    "chapter — this asymmetry comes from the source, not from convenience. The OiK",
+    "author guidelines give four article patterns and each has a page range;",
+    "they give three chapter patterns and two of them have none (Trocki 2016,",
+    "Urbaniak 2018b). In the published OiK list it is the same:",
+    "an article with 'pp. 121-139', a chapter with 's. 133-199', books without pages.",
+    "A profile named after a source cannot be stricter than the source, so for a",
+    "chapter a validator warning remains, not an error. The sgh-oficyna-pl profile",
+    "requires pages in both cases, because its own patterns include them ('W: Tytuł",
+    "(s. X-Y)') — this is not an inconsistency between profiles, just two sources."
+  ],
+  "mandatory_fields": {
+    "book": [
+      "authors",
+      "year",
+      "title",
+      "publisher",
+      "place"
+    ],
+    "edited_book": [
+      "editors",
+      "year",
+      "title",
+      "publisher",
+      "place"
+    ],
+    "chapter": [
+      "authors",
+      "year",
+      "title",
+      "container_title",
+      "editors",
+      "place"
+    ],
+    "article": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "pages"
+    ],
+    "newspaper_article": [
+      "authors",
+      "year",
+      "title",
+      "journal"
+    ],
+    "conference_paper": [
+      "authors",
+      "year",
+      "title",
+      "conference",
+      "conference_place",
+      "conference_date"
+    ],
+    "report": [
+      "year",
+      "title"
+    ],
+    "working_paper": [
+      "authors",
+      "year",
+      "title",
+      "series"
+    ],
+    "thesis": [
+      "authors",
+      "year",
+      "title",
+      "thesis_type",
+      "awarding_institution"
+    ],
+    "standard": [
+      "institution",
+      "year",
+      "standard_number",
+      "title"
+    ],
+    "webpage": [
+      "title",
+      "url",
+      "access_date"
+    ],
+    "blog": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "url",
+      "access_date"
+    ],
+    "database": [
+      "institution",
+      "year",
+      "title",
+      "url",
+      "access_date"
+    ],
+    "dataset": [
+      "institution",
+      "year",
+      "title"
+    ],
+    "encyclopedia": [
+      "authors",
+      "year",
+      "title",
+      "container_title"
+    ],
+    "software": [
+      "year",
+      "title"
+    ],
+    "legal_act_pl": [
+      "title",
+      "gazette"
+    ],
+    "legal_act_eu": [
+      "title",
+      "gazette"
+    ]
+  },
+  "deliberately_omitted": {
+    "legal_act_eu": [
+      "pages"
+    ],
+    "_note": "The page in Dz.Urz. UE is part of the gazette reference („L 312 z 22.11.2008, s. 3”), not a separate page range."
+  }
+}

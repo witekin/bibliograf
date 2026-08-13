@@ -1,0 +1,8 @@
+Pyodide	Mozilla Public License 2.0	Pyodide	WWW
+CPython	Python Software Foundation License	CPython	WWW+EXE
+lxml	BSD 3-Clause (+ libxml2/libxslt)	lxml	WWW+EXE
+openpyxl	MIT License	openpyxl	WWW+EXE
+et_xmlfile	MIT License	et_xmlfile	WWW+EXE
+python-docx	MIT License	python-docx	WWW+EXE
+typing_extensions	Python Software Foundation License	typing_extensions	WWW+EXE
+PyInstaller	GPL 2.0 with the frozen-app exception	PyInstaller	EXE

@@ -1,0 +1,441 @@
+{
+  "_meta": {
+    "name": {
+      "pl": "Cite Them Right, 13. wydanie",
+      "en": "Cite Them Right, 13th edition"
+    },
+    "in_one_sentence": {
+      "pl": "Kanoniczny wariant harwardzki według „Cite Them Right” (13. wydanie): elementy opisu oddzielone kropkami, tytuł artykułu w apostrofach pojedynczych pismem prostym, tytuł dzieła samodzielnego i nazwa czasopisma kursywą.",
+      "en": "The canonical Harvard variant of \"Cite Them Right\" (13th edition): description elements separated by full stops, the article title in single quotation marks in roman, the title of a standalone work and the journal name in italics."
+    },
+    "choose_when": {
+      "pl": "Publikacja w języku angielskim. Profil nie jest adaptowany do polszczyzny: stosuje apostrofy pojedyncze zamiast cudzysłowów polskich, skróty angielskie i pomija miejsce wydania.",
+      "en": "A publication in English. The profile is not adapted to Polish: it uses single quotation marks instead of Polish ones, English abbreviations, and omits the place of publication."
+    },
+    "recognize_by": {
+      "pl": [
+        "brak przecinka przed rokiem: „Kowalski, J. (2020) …”",
+        "tytuł artykułu w apostrofach pojedynczych, pismem prostym",
+        "tytuł książki i nazwa czasopisma kursywą",
+        "brak miejsca wydania — sam wydawca",
+        "„and” przed ostatnim autorem"
+      ],
+      "en": [
+        "no comma before the year: \"Kowalski, J. (2020) …\"",
+        "article title in single quotation marks, in roman",
+        "book title and journal name in italics",
+        "no place of publication — publisher only",
+        "\"and\" before the last author"
+      ]
+    },
+    "requires": {
+      "pl": "Zakres stron przy artykule w czasopiśmie oraz przy rozdziale w pracy zbiorowej.",
+      "en": "A page range for a journal article and for a chapter in an edited volume."
+    },
+    "one_departure_from_source": {
+      "pl": "Brak dla typów źródeł opisanych w przewodniku. Typy, których przewodnik nie obejmuje, zbudowano przez analogię — ich wykaz znajduje się w polu „_unverified”.",
+      "en": "None for the source types described in the guide. Types the guide does not cover were built by analogy — they are listed in the „_unverified” field."
+    },
+    "version": "1.0",
+    "status": "verified against library guides declaring conformance with CTR; the handbook itself is paywalled",
+    "sources": {
+      "Newcastle": "https://www.ncl.ac.uk/mediav8/academic-skills-kit/file-downloads/manage-info/2025%20Cite%20Them%20Right%20Harvard%20Style%20Sheet.pdf",
+      "Robert Gordon University": "https://library.rgu.ac.uk/harvard-referencing-templates",
+      "Open University": "https://university.open.ac.uk/library/referencing-and-plagiarism/quick-guide-to-harvard-referencing-cite-them-right",
+      "Reading": "https://libguides.reading.ac.uk/citing-references/citationexamples",
+      "City St George's (EU law)": "https://libguides.citystgeorges.ac.uk/Harvardreferencinglawresources/EU",
+      "ATU": "https://atlantictu.libguides.com/harvard/referenceexamples"
+    },
+    "note_on_sources": "Cite Them Right Online is behind a paywall, so the rules were reconstructed from library guides declaring conformance with CTR. Where the guides differ, the choice is noted at the relevant key.",
+    "changes_in_13th_edition": [
+      "place of publication REMOVED from books, chapters, reports and conference papers",
+      "sentence case in the list, title case in running text",
+      "the article-number label shortened from 'article number' to 'article'",
+      "paragraph numbers permitted in references"
+    ]
+  },
+  "citation": {
+    "brackets": [
+      "(",
+      ")"
+    ],
+    "author_year_separator": ", ",
+    "before_page_separator": ", ",
+    "works_separator": "; ",
+    "works_order": "chronological",
+    "shortening_threshold": 4,
+    "merge_same_author_years": true
+  },
+  "authors": {
+    "format": "{surname}, {initials}",
+    "initials_separator": "",
+    "initial_dot": true,
+    "authors_separator": ", ",
+    "before_last_separator": " and ",
+    "oxford_comma": false,
+    "all_in_bibliography": true,
+    "et_al_threshold": 11,
+    "et_al": {
+      "abbrev": "et al.",
+      "italics": true
+    },
+    "initials_before_surname_inline": true,
+    "prefixes_ignored_in_sorting": [
+      "de",
+      "del",
+      "della",
+      "von",
+      "van",
+      "van der",
+      "du",
+      "da",
+      "di",
+      "le",
+      "la",
+      "ten",
+      "ter"
+    ],
+    "_note": "initials_separator='' gives 'A.W.' without a space — CTR does not regulate this, and the guides are inconsistent within a single document; one variant was chosen and applied consistently. et_al_threshold=11 follows Newcastle ('et al. only if more than 10 authors'); RGU and MMU shorten from 4 already — set 4 if your publisher requires it. initials_before_surname_inline applies to editors and translators: 'in H. Kopnina and E. Shoreman-Ouimet (eds.)'."
+  },
+  "year": {
+    "brackets": [
+      "(",
+      ")"
+    ],
+    "position": "after_authors",
+    "separator_after": " ",
+    "no_date": "no date",
+    "_note": "separator_after is a space, not a comma: 'Bell, J. (2014) Doing your research project.' The full stop after the year parenthesis is a UCL departure, not CTR."
+  },
+  "italics": [
+    "title",
+    "subtitle",
+    "container_title",
+    "journal",
+    "conference"
+  ],
+  "single_quotes": [
+    "chapter_title",
+    "article_title",
+    "entry_title",
+    "paper_title",
+    "headword_title"
+  ],
+  "quote_marks": [
+    "'",
+    "'"
+  ],
+  "comma_outside_quotes": true,
+  "document_language": "en",
+  "section_title": "Reference list",
+  "_note_document_language": "Controls the punctuation that belongs to the sentence, not to the title: the quotation marks around the journal name. Description abbreviations (s./pp., (red.)/(eds.), [w:]/[in:]) are handled separately, following the ENTRY's language.",
+  "journal": {
+    "italics": true,
+    "quotes": null,
+    "capitalization": "title_case"
+  },
+  "title_capitalization": "sentence_case",
+  "pages": {
+    "abbrev": {
+      "en": "pp."
+    },
+    "abbrev_single": {
+      "en": "p."
+    },
+    "dash": "–",
+    "position": "before",
+    "space_after_abbrev": true
+  },
+  "volume_issue": {
+    "en": {
+      "template": "{volume}({issue})",
+      "no_issue": "{volume}"
+    },
+    "_note": "no issue collapses the parenthesis entirely: 'Matrix Biology, 84, pp. 4–16.'"
+  },
+  "edition": {
+    "en": "{edition} edn.",
+    "_note": "the abbreviation 'edn', not 'ed.'; the first edition is not given"
+  },
+  "editor": {
+    "en": {
+      "one": "(ed.)",
+      "many": "(eds)"
+    },
+    "position_in_chapter": "before_title",
+    "position_in_whole": "before_year"
+  },
+  "in_collective": {
+    "en": "in"
+  },
+  "translator_phrase": {
+    "en": "Translated by {people}",
+    "_note": "RGU 13th ed.: \"Translated from [language] by Translator\". The variant without the source language, because there is no original-language field in the sheet."
+  },
+  "publisher_place": {
+    "order": "publisher",
+    "publication_place": false,
+    "_note": "The 13th edition removed the place of publication. Set publication_place=true for compatibility with the 12th edition — some degree programmes still require it."
+  },
+  "access": {
+    "template": "(Accessed: {date})",
+    "date_format": "{d} {month} {year}",
+    "month_names": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "_note": "day as a numeral without a leading zero and without an ordinal suffix, month spelled out in full"
+  },
+  "doi": {
+    "template": "Available at: https://doi.org/{doi}",
+    "access_date_with_doi": false,
+    "suppresses_url": true,
+    "_note": "A DOI is the persistent identifier, so it stands in for the URL (suppresses_url: one 'Available at:' statement, not two) and makes the access date unnecessary (access_date_with_doi: false). Exception: an in-press/preprint version may still change, so a non-empty status keeps the access date."
+  },
+  "url": {
+    "template": "Available at: {url}"
+  },
+  "sorting": {
+    "alphabet": "abcdefghijklmnopqrstuvwxyz",
+    "keys": [
+      "first_author_surname",
+      "one_author_before_many",
+      "year",
+      "suffix",
+      "title"
+    ],
+    "suffixes_by_title": true
+  },
+  "sections": {
+    "order": [
+      "literatura"
+    ],
+    "names": {
+      "literatura": "Reference list"
+    },
+    "type_assignment": {
+      "literatura": "*"
+    }
+  },
+  "numbering": {
+    "enabled": false
+  },
+  "templates": {
+    "book": "{author_or_institution} ({year}) *{title}⟨: {subtitle}⟩*.⟨ Vol. {volume}.⟩⟨ {edition}⟩⟨ {translator}.⟩ {imprint}.⟨ {series}.⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "edited_book": "{editors} {ed_marker} ({year}) *{title}⟨: {subtitle}⟩*.⟨ Vol. {volume}.⟩⟨ {edition}⟩ {imprint}.⟨ {series}.⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "chapter": "{author_or_institution} ({year}) '{title}', {in_marker} {editors_in_description} {ed_marker} *{container_title}*.⟨ {edition}⟩⟨ {translator}.⟩⟨ {series}.⟩ {imprint}⟨, {pages}⟩.⟨ {doi}⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "article": "{author_or_institution} ({year}) '{title}', *{journal}*⟨ [{status}]⟩, {volume_issue}⟨, {pages}⟩⟨, article {article_number}⟩.⟨ {doi}⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "newspaper_article": "{author_or_institution} ({year}) '{title}', *{journal}*, {publication_date}⟨, {pages}⟩.⟨ {url}⟩⟨ {access_date}⟩.",
+    "conference_paper": "{author_or_institution} ({year}) '{title}', *{conference}*. {conference_place}, {conference_date}.⟨ {imprint}.⟩⟨ {pages}.⟩⟨ {doi}⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "report": "{author_or_institution} ({year}) *{title}*⟨, {series}⟩.⟨ {imprint}.⟩⟨ {doi}⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "working_paper": "{author_or_institution} ({year}) *{title}*. {series}⟨ [{status}]⟩.⟨ {doi}⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "thesis": "{authors} ({year}) *{title}*. {thesis_type}. {awarding_institution}.⟨ {url}⟩⟨ {access_date}⟩.",
+    "standard": "{institution} ({year}) *{standard_number} {title}*.⟨ {imprint}.⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "webpage": "{author_or_institution} ({year}) *{title}*.⟨ {url}⟩⟨ {access_date}⟩.",
+    "blog": "{author_or_institution} ({year}) '{title}', *{journal}*⟨, {publication_date}⟩.⟨ {url}⟩⟨ {access_date}⟩.",
+    "database": "{institution} ({year}) *{title}*.⟨ {repository}.⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "dataset": "{institution} ({year}) '{title}'.⟨ {repository}.⟩⟨ {doi}⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "encyclopedia": "{author_or_institution} ({year}) '{title}', {in_marker}⟨ {editors_in_description} {ed_marker}⟩ *{container_title}*.⟨ {edition}⟩⟨ {publisher}⟩⟨, {pages}⟩.⟨ {doi}⟩⟨ {url}⟩⟨ {access_date}⟩",
+    "software": "{author_or_institution} ({year}) *{title}*.⟨ Version {version}.⟩⟨ {url}⟩⟨ {access_date}⟩.",
+    "legal_act_pl": "'{title}' ({year}) {gazette}.",
+    "legal_act_eu": "'{title}' ({year}) *Official Journal* {gazette}⟨, {pages}⟩.⟨ {url}⟩⟨ {access_date}⟩"
+  },
+  "alternative_fields": {
+    "report": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "article": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "newspaper_article": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "blog": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "encyclopedia": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "book": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "conference_paper": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "chapter": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "working_paper": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "_note": "„At least one of” groups. The originator is sometimes an organization, not a person — AXELOS issues PRINCE2, PMI issues PMBOK, OECD issues books and reports. Requiring a surname in such entries would force one in artificially or leave the entry authorless, while an institution entered earlier simply vanished, because the templates took {authors}."
+  },
+  "mandatory_fields": {
+    "book": [
+      "authors",
+      "year",
+      "title",
+      "publisher"
+    ],
+    "edited_book": [
+      "editors",
+      "year",
+      "title",
+      "publisher"
+    ],
+    "chapter": [
+      "authors",
+      "year",
+      "title",
+      "editors",
+      "container_title",
+      "publisher"
+    ],
+    "article": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "volume"
+    ],
+    "newspaper_article": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "publication_date"
+    ],
+    "conference_paper": [
+      "authors",
+      "year",
+      "title",
+      "conference",
+      "conference_place",
+      "conference_date"
+    ],
+    "report": [
+      "year",
+      "title"
+    ],
+    "working_paper": [
+      "authors",
+      "year",
+      "title",
+      "series"
+    ],
+    "thesis": [
+      "authors",
+      "year",
+      "title",
+      "thesis_type",
+      "awarding_institution"
+    ],
+    "standard": [
+      "institution",
+      "year",
+      "standard_number",
+      "title"
+    ],
+    "webpage": [
+      "title",
+      "year",
+      "url",
+      "access_date"
+    ],
+    "blog": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "url",
+      "access_date"
+    ],
+    "database": [
+      "institution",
+      "year",
+      "title",
+      "url",
+      "access_date"
+    ],
+    "dataset": [
+      "institution",
+      "year",
+      "title"
+    ],
+    "encyclopedia": [
+      "authors",
+      "year",
+      "title",
+      "container_title"
+    ],
+    "software": [
+      "year",
+      "title"
+    ],
+    "legal_act_pl": [
+      "title",
+      "year",
+      "gazette"
+    ],
+    "legal_act_eu": [
+      "title",
+      "year",
+      "gazette"
+    ]
+  },
+  "_unverified": {
+    "working_paper": "CTR has no separate type for a working paper in the 12th or 13th edition. The template is reconstructed from the UCL model (CTR 9th ed.) and Warwick Economics (11th ed.), rewritten to the 13th edition's punctuation.",
+    "legal_act_pl": "CTR does not describe Polish legal acts. The template is built by analogy to the EU-law model — use it only if you are writing in English about Polish law.",
+    "dataset": "No model in the 13th-edition guides; reconstructed from RGU (databases) and UCL (research datasets).",
+    "GRI_ESRS": "No guide gives a model for GRI or ESRS standards. Treat them like a standard with a corporate author (the 'standard' type)."
+  },
+  "deliberately_omitted": {
+    "thesis": [
+      "place"
+    ],
+    "encyclopedia": [
+      "place"
+    ],
+    "legal_act_pl": [
+      "as_amended"
+    ],
+    "_note": "Place of publication: the 13th edition of Cite Them Right deliberately removed it — see the publisher_place switch. The „ze zm.” (as amended) marker for Polish acts: Cite Them Right does not describe Polish law, and the template is built by analogy to the EU model, which does not mark amendments."
+  }
+}

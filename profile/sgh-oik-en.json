@@ -1,0 +1,30 @@
+{
+  "_inherits": "sgh-oik-pl",
+  "_meta": {
+    "name": "Organizacja i Kierowanie (SGH) — English output"
+  },
+  "_note": "English-output sibling of sgh-oik-pl: the SAME typography, but a list generated in English. It overrides only what the OUTPUT language governs — document_language (journal quotation marks, single-letter-conjunction spacing), section names, no_date, section_title, and the five templates that carried a Polish literal (book/edited_book „t.” -> „Vol.”, article „nr art.” -> „art. no.”, dataset „[zbiór danych]” -> „[dataset]”, software „wersja” -> „version”). It deliberately does NOT touch the markers (in_marker/ed_marker/pages/edition/volume_issue/editor/in_collective): those are keyed by the ENTRY's language (compose.py), so a Polish work cited inside this English list still reads „[w:]”/„s.”. DRIFT RISK of the template fork: if sgh-oik-pl changes any of the five forked template lines, mirror the change here — the shared parts of those templates are duplicated, not inherited. Everything else (citation, authors, sorting, numbering, mandatory_fields, alternative_fields, the other templates) is inherited unchanged.",
+  "document_language": "en",
+  "section_title": "Bibliography",
+  "year": {
+    "no_date": "n.d."
+  },
+  "microtypography": {
+    "single_letter_conjunctions": false,
+    "_note": "single_letter_conjunctions turned OFF for the English output: the non-breaking-space rule for one-letter words is a Polish typesetting custom, and the matcher (letters a/i/o/u/w/z, case-insensitive) would otherwise glue the English article „a” to the next word."
+  },
+  "sections": {
+    "names": {
+      "akty_prawne": "Legal acts",
+      "literatura": "Literature",
+      "zrodla_danych": "Data sources"
+    }
+  },
+  "templates": {
+    "book": "{author_or_institution} ({year}), *{title}⟨. {subtitle}⟩*⟨, Vol. {volume}⟩⟨, {translator}⟩⟨, {edition}⟩⟨, {series}⟩⟨, {imprint}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "edited_book": "{editors} {ed_marker} ({year}), *{title}⟨. {subtitle}⟩*⟨, Vol. {volume}⟩⟨, {edition}⟩⟨, {series}⟩⟨, {imprint}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "article": "{author_or_institution} ({year}), *{title}*, {journal}⟨ [{status}]⟩⟨, {volume_issue}⟩⟨, {pages}⟩⟨, art. no. {article_number}⟩⟨, {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "dataset": "{institution} ({year}), *{title}* [dataset]⟨, {repository}⟩⟨, {url}⟩⟨ {access_date}⟩⟨, {doi}⟩.",
+    "software": "{author_or_institution} ({year}), *{title}*⟨, version {version}⟩⟨, {url}⟩⟨ {access_date}⟩."
+  }
+}

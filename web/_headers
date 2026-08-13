@@ -1,0 +1,11 @@
+# Cloudflare Pages response headers for bibliograf.eu (defense-in-depth: the same CSP
+# is ALSO baked into the page as a <meta http-equiv> by render_page). This header copy
+# repeats that policy VERBATIM and adds frame-ancestors 'none' -- the one directive a
+# <meta> tag cannot enforce (anti-clickjacking) -- plus header-only hardening. Shipped
+# in the repo so Cloudflare's git build serves it from build/www/. build_www.py asserts
+# this header CSP stays in agreement with the meta CSP (fail-loud on drift).
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

@@ -1,0 +1,37 @@
+{
+  "_meta": {
+    "name": "EXAMPLE — a new profile via inheritance",
+    "status": "UNVERIFIED — a template to rewrite, not a profile to use",
+    "description": "Shows the inheritance mechanism. The overrides below are realistic but have NOT been checked against the guidelines of any specific publisher. Before you use it: copy the file, rewrite the overrides to the target journal's requirements, fill in _meta.sources and change the status.",
+    "sources": {
+      "_to_fill_in": "URL of the editorial guidelines + date checked"
+    }
+  },
+  "_inherits": "sgh-oik-pl.json",
+  "numbering": {
+    "enabled": false
+  },
+  "access": {
+    "template": "[dostęp: {date}]"
+  },
+  "sections": {
+    "order": [
+      "literatura"
+    ],
+    "type_assignment": {
+      "literatura": "*"
+    }
+  },
+  "_merge_notes": [
+    "numbering: the parent has enabled=true and the template '{n}.'. Here we replace",
+    "  only 'enabled' — 'template' stays from the parent, because merging is deep.",
+    "access: we replace only 'template'. 'date_format' and 'label' stay",
+    "  from the parent. Effect: '[dostęp: 12.11.2018]' instead of '(12.11.2018)'.",
+    "sections: LISTS are NOT merged, only replaced. Giving an 'order'",
+    "  with a single element wipes the three-section split and gives one run.",
+    "  You must then also give 'type_assignment', otherwise the types",
+    "  assigned to the deleted sections would have nowhere to go.",
+    "What is NOT here, and stays from the parent: all 18 templates, mandatory",
+    "  fields, PN-80 sorting, authors, pages, editor, legal acts."
+  ]
+}

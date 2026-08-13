@@ -1,0 +1,25 @@
+# Pinned BUILD dependencies for the CI recipes. These are BUILD tooling, not runtime
+# dependencies of the shipped software (the app itself needs only openpyxl + python-docx
+# at runtime; the browser bundle carries them + Pyodide, self-hosted).
+#
+# Versions are pinned to exactly what the local test suite ran against (envs/build-spike),
+# so a CI build reproduces the tested behaviour. The exe is NOT bit-reproducible (PE
+# timestamps) -- we pin the INPUTS, not the output bytes.
+#
+# Per-job scope (see .github/workflows, step 5):
+#   * build-windows-exe (PyInstaller freeze): ALL of the below.
+#   * build-bundle (packaging/build_www.py): openpyxl, python-docx, et_xmlfile,
+#     typing_extensions ONLY -- they are COPIED into pkg.zip from site-packages.
+#     PyInstaller is not used, and lxml is NOT pip-installed for the bundle (it rides
+#     as Pyodide's own compiled WASM wheel; a pip lxml here would be ignored).
+#   * The Pyodide runtime version is single-sourced in packaging/build_www.py
+#     (PYODIDE_VERSION), NOT here -- it is fetched, not pip-installed.
+#   * build_icon.py (icon regeneration) additionally needs resvg_py + Pillow, but CI
+#     uses the committed packaging/bibliograf.ico and never regenerates it.
+
+pyinstaller==6.22.0
+openpyxl==3.1.5
+python-docx==1.2.0
+et_xmlfile==2.0.0
+lxml==6.1.1
+typing_extensions==4.16.0

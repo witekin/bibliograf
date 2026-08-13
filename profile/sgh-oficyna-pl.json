@@ -1,0 +1,452 @@
+{
+  "_meta": {
+    "name": "Oficyna Wydawnicza SGH",
+    "in_one_sentence": {
+      "pl": "Realizacja wzorców opisu bibliograficznego podanych w załączniku nr 3 do „Procedur wydawniczych i zasad współpracy z Oficyną Wydawniczą SGH”, w wariancie dla systemu autor–data.",
+      "en": "An implementation of the bibliographic-description patterns given in Annex 3 to the „Publishing procedures and rules of cooperation with the SGH Publishing House”, in the author–date variant."
+    },
+    "choose_when": {
+      "pl": "Publikacja przygotowywana dla Oficyny Wydawniczej SGH albo praca, w której podstawą zapisu ma być dokument uczelniany. Profil wymaga zakresu stron również przy rozdziale, więc na tych samych danych wskaże więcej braków niż profil domyślny.",
+      "en": "A publication prepared for the SGH Publishing House, or a work whose referencing is to be based on the university document. The profile requires a page range for chapters as well, so on the same data it will report more gaps than the default profile."
+    },
+    "recognize_by": {
+      "pl": [
+        "przecinek i inicjały bez spacji: „Kowalski, J.K.”",
+        "kropka po roku: „(2020).”",
+        "„W:” zamiast „[w:]”",
+        "miejsce przed wydawcą: „Warszawa: PWN”",
+        "skróty zawsze po polsku, także przy pozycjach obcojęzycznych",
+        "pozycje bez numeracji"
+      ],
+      "en": [
+        "comma and initials without a space: \"Kowalski, J.K.\"",
+        "full stop after the year: \"(2020).\"",
+        "\"W:\" instead of \"[w:]\"",
+        "place before publisher: \"Warszawa: PWN\"",
+        "abbreviations always in Polish, even for foreign-language entries",
+        "entries without numbering"
+      ]
+    },
+    "requires": {
+      "pl": "Zakres stron przy artykule w czasopiśmie oraz przy rozdziale w pracy zbiorowej — oba wzorce źródłowe go zawierają.",
+      "en": "A page range for a journal article and for a chapter in an edited volume — both source patterns include it."
+    },
+    "one_departure_from_source": {
+      "pl": "Brak; profil realizuje wzorce literalnie. Załącznik nie normuje wyróżnień pisma, dlatego kursywę na tytule dzieła samodzielnego i na nazwie czasopisma przyjęto na podstawie APA — zapisano to w polu „interpretations”.",
+      "en": "None; the profile implements the patterns literally. The annex does not regulate type emphasis, so italics on the title of a standalone work and on the journal name were adopted on the basis of APA — recorded in the „interpretations” field."
+    },
+    "version": "1.0",
+    "status": "patterns transcribed verbatim from the university document",
+    "sources": {
+      "patterns": "Bibliografia i przypisy źródłowe (Bibliography and source references), Annex 3 to the OW SGH Publishing Procedures: https://www.sgh.waw.pl/sites/sgh.waw.pl/files/2021-08/procedury-wydawnicze-zasady-wspolpracy-oficyna-wydawnicza-sgh-bibliografia-przypisy-zrodlowe.pdf",
+      "list_division": "Instrukcja przygotowania materiału autorskiego (Guidelines for preparing author material), Annex 1: „a bibliography divided into bibliography and internet sources, or divided into: legal acts, bibliography and internet sources”",
+      "alphabetical_ordering": "PN-80/N-01223 Alphabetical ordering",
+      "legal_acts": "Editorial guidelines for authors, C.H. Beck — the OW SGH document gives no pattern for legal acts"
+    },
+    "interpretations": {
+      "italics": "The document is SILENT on italics for the author–date system, and the whole annex is set in roman, so nothing follows from the pattern's typesetting. The APA convention was adopted — italics on the title of a standalone work and on the journal name — because the document itself calls this system „[autor+data+strona]/APA” (author+date+page). This is an interpretation, not a quotation.",
+      "types_outside_the_document": "Annex 3 gives patterns only for a book, an edited book, a chapter, an article and an internet source. The remaining types were built by analogy to these five and marked in _unverified."
+    }
+  },
+  "citation": {
+    "brackets": [
+      "[",
+      "]"
+    ],
+    "author_year_separator": ", ",
+    "before_page_separator": ", ",
+    "works_separator": "; ",
+    "works_order": "chronological",
+    "shortening_threshold": 4,
+    "merge_same_author_years": true,
+    "_note": "The OW SGH guidelines: source references in the Harvard system „in square brackets”, and all examples read [Kowalski, 2017, s. 35]. The reference carries the surname WITHOUT initials; initials are added only when surnames coincide. Threshold 4: the document lists all authors for 3–5 of them at the first citation, then „i in.” (et al.)."
+  },
+  "authors": {
+    "format": "{surname}, {initials}",
+    "initials_separator": "",
+    "initial_dot": true,
+    "authors_separator": ", ",
+    "before_last_separator": ", ",
+    "all_in_bibliography": true,
+    "initials_before_surname_inline": true,
+    "prefixes_ignored_in_sorting": [
+      "de",
+      "del",
+      "della",
+      "von",
+      "van",
+      "van der",
+      "du",
+      "da",
+      "di",
+      "le",
+      "la",
+      "ten",
+      "ter"
+    ],
+    "_note": "Initials WITHOUT a space — the rule is stated explicitly: „No space should be placed between the parts of abbreviations, just as between authors' name initials”. The pattern confirms it: Surname, X.Y. An editor inside a chapter description has the initial BEFORE the surname: „A. Kowalski (red.)”."
+  },
+  "year": {
+    "brackets": [
+      "(",
+      ")"
+    ],
+    "position": "after_authors",
+    "separator_after": ". ",
+    "no_date": "[b.r.w.]",
+    "_note": "A FULL STOP after the year parenthesis, not a comma: „Kowalski, A. (2017). Zasady…”. No date as [b.r.w.] follows the document's abbreviations table (s.a. = sine anno)."
+  },
+  "italics": [
+    "title",
+    "subtitle",
+    "container_title",
+    "journal"
+  ],
+  "document_language": "pl",
+  "section_title": "Bibliografia",
+  "journal": {
+    "italics": true,
+    "quotes": null,
+    "_note": "No quotation marks. Quotation marks around a journal name belong to the traditional system, not to the Harvard one."
+  },
+  "pages": {
+    "abbrev": {
+      "pl": "s.",
+      "en": "s.",
+      "de": "s."
+    },
+    "abbrev_single": {
+      "pl": "s.",
+      "en": "s.",
+      "de": "s."
+    },
+    "dash": "–",
+    "position": "before",
+    "_note": "„s.” ALWAYS in Polish, even for foreign-language entries. The rule is given verbatim and repeated twice: „the preposition »w« before a book title and the abbreviation »s.« for the number of pages are always written in Polish (not »in«, not »p.«)”."
+  },
+  "volume_issue": {
+    "pl": {
+      "template": "{volume}({issue})",
+      "no_issue": "{volume}"
+    },
+    "en": {
+      "template": "{volume}({issue})",
+      "no_issue": "{volume}"
+    },
+    "de": {
+      "template": "{volume}({issue})",
+      "no_issue": "{volume}"
+    },
+    "_note": "Numeric notation „26(15)”, without abbreviations. Volume and issue are given only when each issue is paginated from 1."
+  },
+  "edition": {
+    "pl": "wyd. {edition}",
+    "en": "{edition} ed.",
+    "de": "{edition} Aufl.",
+    "_note": "The document lists „ed. (wyd.)” as the English equivalent; it does not know the form „edn.”."
+  },
+  "editor": {
+    "pl": {
+      "one": "(red.)",
+      "many": "(red.)"
+    },
+    "en": {
+      "one": "(Ed.)",
+      "many": "(Eds.)"
+    },
+    "de": {
+      "one": "(Hrsg.)",
+      "many": "(Hrsg.)"
+    },
+    "position_in_chapter": "after_title",
+    "_note": "The English editor abbreviations are permitted by name: „in English ed. (wyd.), Ed./Eds. (red.)”. This is the only exception to the Polish-abbreviations rule."
+  },
+  "in_collective": {
+    "pl": "W:",
+    "en": "W:",
+    "de": "W:"
+  },
+  "translator_phrase": {
+    "pl": "tłum. {people}",
+    "en": "tłum. {people}",
+    "de": "tłum. {people}",
+    "_note": "The document lists the abbreviations tłum., przeł., przekł., but does not mandate them in the pattern."
+  },
+  "publisher_place": {
+    "order": "place_publisher",
+    "separator": ": ",
+    "_note": "„Warszawa: Oficyna Wydawnicza SGH” — place before publisher, colon."
+  },
+  "access": {
+    "template": "({date})",
+    "label": "dostęp: ",
+    "date_format": "%d.%m.%Y",
+    "_note": "Pattern: „website address (dostęp: DD.MM.YYYY)” (dostęp = accessed)."
+  },
+  "doi": {
+    "template": "DOI: {doi}",
+    "access_date_with_doi": false,
+    "_note": "Pattern: „DOI: 10.1000/182.” at the end of the description, with the label in capitals."
+  },
+  "url": {
+    "template": "{url}"
+  },
+  "microtypography": {
+    "nonbreaking_spaces": true,
+    "single_letter_conjunctions": true
+  },
+  "legal_acts": {
+    "gazette_pl": "Dz.U.",
+    "gazette_eu": "Dz.Urz. UE",
+    "consolidated_text": "t.j. ",
+    "as_amended": " ze zm.",
+    "lowercase_secondary_law": true,
+    "_note": "Annex 3 gives no pattern for legal acts. The rules follow the C.H. Beck guidelines, marked explicitly as an external source."
+  },
+  "sorting": {
+    "alphabet": "aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż",
+    "keys": [
+      "first_author_surname",
+      "one_author_before_many",
+      "year",
+      "suffix",
+      "title"
+    ]
+  },
+  "sections": {
+    "order": [
+      "akty_prawne",
+      "bibliografia",
+      "zrodla_internetowe"
+    ],
+    "names": {
+      "akty_prawne": "Akty prawne",
+      "bibliografia": "Bibliografia",
+      "zrodla_internetowe": "Źródła internetowe"
+    },
+    "type_assignment": {
+      "akty_prawne": [
+        "legal_act_pl",
+        "legal_act_eu"
+      ],
+      "zrodla_internetowe": [
+        "webpage",
+        "blog",
+        "database",
+        "dataset",
+        "software"
+      ],
+      "bibliografia": "*"
+    },
+    "acts_sorting": "rank_and_date_descending",
+    "_note": "The three-part division permitted by the OW SGH Guidelines, with its name for the middle part — „bibliografia”, not „literatura”. Deliberately different from the sgh-oik-pl profile: there a „Źródła danych” (data sources) section was split off, which the Guidelines do not provide for."
+  },
+  "numbering": {
+    "enabled": false,
+    "template": "{n}.",
+    "continuous_across_sections": true,
+    "_note": "Entry numbering appears in the document ONLY with the numeric system, where the reference has the form [3, s. 1]. For the Harvard system the document speaks only of alphabetical order and gives patterns without numbers."
+  },
+  "templates": {
+    "book": "{author_or_institution} ({year}). *{title}⟨. {subtitle}⟩*.⟨ {translator}.⟩⟨ {edition}.⟩⟨ T. {volume}.⟩⟨ {series}.⟩⟨ {imprint}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "edited_book": "{editors} {ed_marker}. ({year}). *{title}⟨. {subtitle}⟩*.⟨ {edition}.⟩⟨ T. {volume}.⟩⟨ {series}.⟩⟨ {imprint}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "chapter": "{author_or_institution} ({year}). {title}. {in_marker} *{container_title}*⟨ ({pages})⟩, {editors_in_description} {ed_marker}.⟨ {translator}.⟩⟨ {edition}.⟩⟨ {series}.⟩⟨ {imprint}.⟩⟨ {doi}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "article": "{author_or_institution} ({year}). {title}, *{journal}*⟨ [{status}]⟩⟨, {volume_issue}⟩⟨, {pages}⟩⟨, art. {article_number}⟩.⟨ {doi}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "newspaper_article": "{author_or_institution} ({year}). {title}, *{journal}*⟨, {publication_date}⟩⟨, {pages}⟩.⟨ {url}⟩⟨ {access_date}.⟩",
+    "conference_paper": "{author_or_institution} ({year}). {title}. {in_marker} *{conference}*, {conference_place}, {conference_date}⟨, {pages}⟩.⟨ {imprint}.⟩⟨ {doi}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "report": "{author_or_institution} ({year}). *{title}*⟨. {series}⟩.⟨ {imprint}.⟩⟨ {doi}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "working_paper": "{author_or_institution} ({year}). *{title}*. {series}⟨ [{status}]⟩.⟨ {issuing_institution}.⟩⟨ {doi}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "thesis": "{authors} ({year}). *{title}*. {thesis_type}. {awarding_institution}⟨, {place}⟩.⟨ {url}⟩⟨ {access_date}.⟩",
+    "standard": "{institution} ({year}). {standard_number}, *{title}*.⟨ {imprint}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "webpage": "{author_or_institution} ({year}). *{title}*, {url}⟨ {access_date}⟩.",
+    "blog": "{author_or_institution} ({year}). {title}, *{journal}*⟨, {publication_date}⟩, {url}⟨ {access_date}⟩.",
+    "database": "{institution} ({year}). *{title}*⟨. {repository}⟩, {url}⟨ {access_date}⟩.",
+    "dataset": "{institution} ({year}). *{title}* [zbiór danych]⟨. {repository}⟩⟨. {doi}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "encyclopedia": "{author_or_institution} ({year}). {title}. {in_marker} *{container_title}*⟨ ({pages})⟩⟨, {editors_in_description} {ed_marker}⟩.⟨ {edition}.⟩⟨ {imprint}.⟩⟨ {doi}.⟩⟨ {url}⟩⟨ {access_date}.⟩",
+    "software": "{author_or_institution} ({year}). *{title}*⟨, wersja {version}⟩⟨, {url}⟩⟨ {access_date}⟩.",
+    "legal_act_pl": "{title} ({gazette}{as_amended}).",
+    "legal_act_eu": "{title} ({gazette})⟨, {url}⟩⟨ {access_date}⟩."
+  },
+  "alternative_fields": {
+    "report": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "article": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "newspaper_article": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "blog": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "encyclopedia": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "book": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "conference_paper": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "chapter": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "working_paper": [
+      [
+        "authors",
+        "institution"
+      ]
+    ],
+    "_note": "„At least one of” groups. The originator is sometimes an organization, not a person — AXELOS issues PRINCE2, PMI issues PMBOK, OECD issues books and reports. Requiring a surname in such entries would force one in artificially or leave the entry authorless, while an institution entered earlier simply vanished, because the templates took {authors}."
+  },
+  "mandatory_fields": {
+    "book": [
+      "authors",
+      "year",
+      "title",
+      "publisher",
+      "place"
+    ],
+    "edited_book": [
+      "editors",
+      "year",
+      "title",
+      "publisher",
+      "place"
+    ],
+    "chapter": [
+      "authors",
+      "year",
+      "title",
+      "container_title",
+      "editors",
+      "pages",
+      "publisher",
+      "place"
+    ],
+    "article": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "pages"
+    ],
+    "newspaper_article": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "publication_date"
+    ],
+    "conference_paper": [
+      "authors",
+      "year",
+      "title",
+      "conference",
+      "conference_place",
+      "conference_date"
+    ],
+    "report": [
+      "year",
+      "title"
+    ],
+    "working_paper": [
+      "authors",
+      "year",
+      "title",
+      "series"
+    ],
+    "thesis": [
+      "authors",
+      "year",
+      "title",
+      "thesis_type",
+      "awarding_institution"
+    ],
+    "standard": [
+      "institution",
+      "year",
+      "standard_number",
+      "title"
+    ],
+    "webpage": [
+      "title",
+      "url",
+      "access_date"
+    ],
+    "blog": [
+      "authors",
+      "year",
+      "title",
+      "journal",
+      "url",
+      "access_date"
+    ],
+    "database": [
+      "institution",
+      "year",
+      "title",
+      "url",
+      "access_date"
+    ],
+    "dataset": [
+      "institution",
+      "year",
+      "title"
+    ],
+    "encyclopedia": [
+      "authors",
+      "year",
+      "title",
+      "container_title"
+    ],
+    "software": [
+      "year",
+      "title"
+    ],
+    "legal_act_pl": [
+      "title",
+      "gazette"
+    ],
+    "legal_act_eu": [
+      "title",
+      "gazette"
+    ]
+  },
+  "_unverified": {
+    "types_outside_the_annex": "Annex 3 gives patterns for five types: a book, an edited book, a chapter, an article, an internet source. Templates for a conference paper, report, working paper, thesis, standard, database and dataset, encyclopedia entry and software were built by analogy — punctuation from the university patterns, structure from practice.",
+    "legal_acts": "The document gives neither a citation pattern nor an ordering rule for legal acts. The rules follow C.H. Beck.",
+    "mandatory_pages": "Pages set as mandatory for a chapter and an article, because both patterns include them as an element, not an option: „W: Book title (s. first page–last page)” and „volume no.(issue no.), first page–last page”."
+  },
+  "deliberately_omitted": {
+    "legal_act_eu": [
+      "pages"
+    ],
+    "_note": "The page in Dz.Urz. UE is part of the gazette reference („L 312 z 22.11.2008, s. 3”), not a separate page range."
+  }
+}

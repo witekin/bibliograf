@@ -38,11 +38,125 @@ from bibliograf.i18n import (current_lang, current_sheet_lang,
                              DEFAULT_LANG)
 from bibliograf.validator import check, apply_notes
 from bibliograf.preview import _listing_html
+from bibliograf.schema import SCHEMA_VERSION
 
 WORK = Path("/work")
 INPUT = WORK / "input.xlsx"
-ORIGINAL_NAME = "input.xlsx"   # the upload's real name, for result/download naming
+ORIGINAL_NAME = "input.xlsx"   # the working file's DISPLAY name = base stem + slots,
+                               # rebuilt from the slots below — never appended to
 PREVIEW_LIMIT = 10          # entries shown before the „show the rest” fold
+
+# --- working-file name model (slot-based, idempotent) -------------------------
+# The reported bug ("przyklad-rozprawa-…-3.0-uwagi (1)-en-uwagi-uwagi.xlsx") was
+# the working name GROWING with every operation: each convert/relabel/annotate
+# took the already-suffixed name as its base and appended again, and re-uploading
+# a downloaded file started from the suffixed name. The fix is a slot model — a
+# base stem captured ONCE per upload plus canonical slots each operation SETS
+# (never appends), in a fixed order: a format-version slot (convert) and a
+# header-language slot (relabel). Rebuilding the name from the fixed base every
+# time makes the operations idempotent: re-converting or re-relabeling to the same
+# target does not multiply members, and relabeling to a NEW language REPLACES the
+# language slot instead of stacking "-en-pl". That holds ACROSS a download/re-upload
+# cycle too: on upload the conservative strip cannot tell a name's trailing "-en" from
+# user text, so `validate` reconciles it against the sheet's ACTUAL header language
+# (`_collapse_lang_slot`) — a re-uploaded relabeled download folds its language back
+# into the slot instead of carrying it as base text a later relabel would stack onto.
+# The DOWNLOAD name adds a minute-stamp
+# as its last member so re-downloading the same sheet never collects the browser's
+# " (1)(2)" dedup counters (the www build, unlike the folder build, has no counter
+# to disambiguate within a day).
+BASE_STEM = "input"    # captured at upload with only OUR OWN tokens trimmed off
+SLOT_VERSION = ""      # SCHEMA_VERSION once converted in place, else ""
+SLOT_LANG = ""         # target language once relabeled in place, else ""
+
+# The only tails we recognize as unmistakably OURS and trim on upload: Windows'
+# download dedup counter (" (1)"), our own minute-stamp (%Y-%m-%d-%H%M), and one
+# trailing legacy notes token. NEVER the version/language slots or any other user
+# text — a real file that merely ends like a slot must survive untouched: we never
+# silently modify the user's file name. This is the conservative variant
+# the design chose: safe over aggressive, so a legacy runaway name is trimmed by at
+# most one token rather than surgically rewritten.
+_DEDUP_RE = re.compile(r"\s+\(\d{1,3}\)$")   # a real browser/Explorer counter is
+                                             # " (n)" WITH a leading space and a small
+                                             # ordinal -- so a genuine "(2020)" year or
+                                             # a no-space "(2)" edition survives untouched
+_STAMP_RE = re.compile(r"-\d{4}-\d{2}-\d{2}-\d{4}$")
+_NOTES_TOKEN_RE = re.compile(r"-(?:uwagi|notes)$")
+
+
+def _base_stem(filename: str) -> str:
+    """The stem to build the working name on, with ONLY our own download cruft
+    trimmed off the tail (dedup counter, minute-stamp, one legacy notes token).
+    Conservative by design — everything the user named is left intact; only our own
+    trailing cruft is trimmed (at most one token PER recognized type: counter, stamp,
+    notes), never a mid-string one. The language slot is NOT trimmed here by name —
+    it is reconciled against the sheet's ACTUAL header language in `validate`
+    (`_collapse_lang_slot`), so a re-uploaded relabeled download folds its language
+    into the slot instead of carrying it forward as opaque base text."""
+    stem = Path(filename or "").stem or "input"
+    stem = _DEDUP_RE.sub("", stem)
+    stem = _STAMP_RE.sub("", stem)
+    stem = _NOTES_TOKEN_RE.sub("", stem)
+    return stem or "input"
+
+
+def _working_stem() -> str:
+    """The working file's stem: the base plus whatever slots are set, in the fixed
+    order version-then-language."""
+    stem = BASE_STEM
+    if SLOT_VERSION:
+        stem += f"-{SLOT_VERSION}"
+    if SLOT_LANG:
+        stem += f"-{SLOT_LANG}"
+    return stem
+
+
+def _working_name() -> str:
+    return _working_stem() + ".xlsx"
+
+
+def _now() -> datetime.datetime:
+    """The wall clock, isolated so a test can pin it (the download name embeds a
+    minute-stamp)."""
+    return datetime.datetime.now()
+
+
+def _download_name(stem: str) -> str:
+    """A download file name unique per minute: the working stem with a
+    %Y-%m-%d-%H%M stamp as its LAST member. Because every download is self-dated,
+    saving the same sheet twice does not accumulate the browser's " (1)(2)"
+    counters — the same dating convention the desktop build uses for new sheets
+    (%Y-%m-%d there; the browser adds the time because it has no folder counter)."""
+    return f"{stem}-{_now():%Y-%m-%d-%H%M}.xlsx"
+
+
+def _strip_lang_suffix(stem: str, lang: str) -> str:
+    """Return `stem` without one trailing „-<lang>” token, or unchanged if it has none.
+    The CALLER must have confirmed <lang> is the sheet's content language; folding it
+    into the language slot is then lossless — the display name keeps it as a slot, it
+    just stops being opaque base text a later relabel would stack onto."""
+    suffix = f"-{lang}"
+    if stem.endswith(suffix) and len(stem) > len(suffix):
+        return stem[:-len(suffix)]
+    return stem
+
+
+def _collapse_lang_slot(reading) -> None:
+    """Fold a trailing header-language token of BASE_STEM into SLOT_LANG — but ONLY
+    when the sheet's OWN header language (content, not a guess from the file name)
+    confirms it. So a re-uploaded copy of a relabeled download („…-en”) whose headers
+    really are English becomes base + SLOT_LANG='en' instead of opaque „…-en” base
+    text the next relabel would stack onto („…-en-pl”). A file that merely ENDS in
+    „-en” while its headers are Polish is left untouched (content does not match), so
+    this never over-strips. Idempotent: after the fold BASE_STEM no longer ends with
+    the token, so re-validating does nothing."""
+    global BASE_STEM, SLOT_LANG
+    lang = reading.settings.get("interface_language") or ""
+    if lang in available_languages():
+        folded = _strip_lang_suffix(BASE_STEM, lang)
+        if folded != BASE_STEM:
+            BASE_STEM = folded
+            SLOT_LANG = lang
 
 
 def _ensure_work() -> None:
@@ -69,10 +183,17 @@ def prepare_input(filename: str) -> str:
     The ORIGINAL name is remembered too (not just the filesystem-safe copy), so the
     result card shows the same file name JS downloads it as — the safe name mangles
     characters like „(1)” to „_1_”, which would make the card and the download
-    disagree."""
-    global INPUT, ORIGINAL_NAME
+    disagree.
+
+    The DISPLAY name is the slot-model base (our own download tokens trimmed), so a
+    re-uploaded copy of our output does not carry a stamp/counter into the next
+    operation; a plain upload keeps its exact name."""
+    global INPUT, ORIGINAL_NAME, BASE_STEM, SLOT_VERSION, SLOT_LANG
     _ensure_work()
-    ORIGINAL_NAME = filename
+    BASE_STEM = _base_stem(filename)
+    SLOT_VERSION = ""              # a fresh upload starts with no slots set
+    SLOT_LANG = ""
+    ORIGINAL_NAME = _working_name()
     INPUT = WORK / _safe_name(filename)
     return str(INPUT)
 
@@ -195,12 +316,18 @@ def validate(profile_name: str = "") -> str:
                            "message": str(exc),
                            "convert_offer": server._convert_offer(
                                Path(ORIGINAL_NAME).name, transport="browser"),
-                           "found_version": exc.found_version}, ensure_ascii=False)
+                           "found_version": exc.found_version,
+                           "working_name": _working_name()}, ensure_ascii=False)
     except reader.SheetError as exc:
         return json.dumps({"ok": False, "error_kind": "invalid",
-                           "message": str(exc)}, ensure_ascii=False)
+                           "message": str(exc),
+                           "working_name": _working_name()}, ensure_ascii=False)
+    # Reconcile the working name's language slot with the sheet's ACTUAL headers, so a
+    # re-uploaded relabeled download does not carry its old language forward as base
+    # text. Content-verified + idempotent, so it is safe to run on every validate.
+    _collapse_lang_slot(reading)
     result = {"ok": True, "count": len(reading.records), "state": "ok",
-              "check_html": "", "mismatch_html": ""}
+              "check_html": "", "mismatch_html": "", "working_name": _working_name()}
     # Header-language mismatch: the sheet's own header language differs from the
     # sheet-language target. Same detection + amber banner the local page shows,
     # browser transport (the „relabel” button relabels in place). main.js drops it
@@ -373,7 +500,11 @@ def annotate(profile_name: str) -> str:
     finally:
         current_lang.reset(tok)
 
+    # The download name is the working name with a minute-stamp as its last member
+    # (slot model above): repeated saves of the same sheet stay unique without the
+    # browser's " (1)(2)" counters, and it never grows the working name itself.
     return json.dumps({"ok": True, "path": str(target),
+                       "filename": _download_name(_working_stem()),
                        "note_count": len(write_notes)}, ensure_ascii=False)
 
 
@@ -417,25 +548,29 @@ def convert_old(lang: str) -> str:
     user carries on. The converted bytes are also returned as a path so the tab can
     OFFER a download of the upgraded sheet — optional, not a step. `lang` is the new
     sheet's own language, handed straight to the converter."""
-    global INPUT, ORIGINAL_NAME
+    global INPUT, ORIGINAL_NAME, SLOT_VERSION
     if lang not in available_languages():
         lang = DEFAULT_LANG
-    # Name the converted working file the way the user recognises it (and the way
-    # it would download): <stem>-3.0.xlsx. It BECOMES the working input and the
-    # display name, so the check-card footnote and „Wczytano:” show it, not an
-    # internal „converted.xlsx”.
-    converted_name = f"{Path(ORIGINAL_NAME).stem}-3.0.xlsx"
-    target = WORK / _safe_name(converted_name)
-    if target.exists():
+    # SET the format-version slot rather than appending to the current name (slot
+    # model above): the working name becomes <base>-<SCHEMA_VERSION>[-<lang>], so
+    # a re-convert can never compound. Build the target from that prospective name;
+    # commit the slot only after convert.convert SUCCEEDS (it refuses an
+    # already-current / foreign / merged-cell file with a full sentence, leaving the
+    # name unchanged). The converted file then BECOMES the working input and its
+    # display name, so the check-card footnote and „Wczytano:” show it.
+    prospective = BASE_STEM + f"-{SCHEMA_VERSION}" + (f"-{SLOT_LANG}" if SLOT_LANG else "")
+    target = WORK / _safe_name(prospective + ".xlsx")
+    if target.exists() and target != INPUT:
         target.unlink()
     try:
         out = convert.convert(INPUT, target, lang=lang)
     except reader.SheetError as exc:
         return json.dumps({"ok": False, "error_kind": "invalid",
                            "message": str(exc)}, ensure_ascii=False)
+    SLOT_VERSION = SCHEMA_VERSION
     INPUT = Path(out)               # the converted file is now the working input
-    ORIGINAL_NAME = converted_name  # …and its display name
-    return json.dumps({"ok": True, "filename": converted_name},
+    ORIGINAL_NAME = _working_name()  # …and its (rebuilt) display name
+    return json.dumps({"ok": True, "filename": ORIGINAL_NAME},
                       ensure_ascii=False)
 
 
@@ -445,18 +580,32 @@ def relabel_in_place(target_lang: str) -> str:
     original). The relabeled file becomes the working input; main.js re-validates,
     so the mismatch offer clears and the user carries on. `relabel.relabel` refuses
     (SheetError) a wrong-format / already-target / bad sheet with a full sentence."""
-    global INPUT, ORIGINAL_NAME
+    global INPUT, ORIGINAL_NAME, SLOT_LANG, BASE_STEM
     if target_lang not in available_languages():
         target_lang = DEFAULT_LANG
-    relabeled_name = f"{Path(ORIGINAL_NAME).stem}-{target_lang}.xlsx"
-    target = WORK / _safe_name(relabeled_name)
-    if target.exists():
+    # SET (REPLACE) the language slot rather than appending: relabeling a second
+    # time — even to a different language — yields <base>[-<version>]-<lang>, never
+    # a stacked "-en-pl". Build the PHYSICAL target from the un-folded base (so it
+    # stays distinct from the input file, which relabel must not overwrite); guard the
+    # unlink so relabeling to the SAME language never deletes the working input before
+    # the core refuses it. Mutate the base/slot only after relabel.relabel SUCCEEDS (it
+    # refuses a wrong-format / already-target sheet with a full sentence, name unchanged).
+    prospective = BASE_STEM + (f"-{SLOT_VERSION}" if SLOT_VERSION else "") + f"-{target_lang}"
+    target = WORK / _safe_name(prospective + ".xlsx")
+    if target.exists() and target != INPUT:
         target.unlink()
     try:
         result = relabel.relabel(INPUT, target_lang, target)
     except reader.SheetError as exc:
         return json.dumps({"ok": False, "message": str(exc)}, ensure_ascii=False)
+    # Relabeling MADE the headers target_lang, so a trailing "-<target_lang>" the base
+    # still carries is now content-confirmed: fold it into the slot (the same fold
+    # validate does on upload) so the DISPLAY name does not balloon to "-en-en" when
+    # the uploaded name already ended in the target language. The physical file keeps
+    # its un-folded name; the user only ever sees the rebuilt working/download name.
+    BASE_STEM = _strip_lang_suffix(BASE_STEM, target_lang)
+    SLOT_LANG = target_lang
     INPUT = Path(result.path)          # the relabeled file is now the working input
-    ORIGINAL_NAME = relabeled_name     # …and its display name
+    ORIGINAL_NAME = _working_name()    # …and its (rebuilt) display name
     current_sheet_lang.set(target_lang)   # its headers are the target language now
-    return json.dumps({"ok": True, "filename": relabeled_name}, ensure_ascii=False)
+    return json.dumps({"ok": True, "filename": ORIGINAL_NAME}, ensure_ascii=False)

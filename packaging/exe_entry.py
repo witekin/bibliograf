@@ -47,4 +47,11 @@ if __name__ == "__main__":
     import sys
     if "--selftest" in sys.argv:
         sys.exit(_selftest())
-    server.run(port=0)
+    from pathlib import Path
+    from bibliograf import settings
+    # A double-clicked exe's CWD is unpredictable (often C:\Windows\System32), so the
+    # working folder must NOT default to it. Default to the exe's OWN directory (the
+    # portable convention: keep your sheets next to the program); a folder the user
+    # chose before is remembered across launches (settings.working_dir).
+    start_dir = settings.working_dir(default=str(Path(sys.executable).parent))
+    server.run(port=0, directory=start_dir)

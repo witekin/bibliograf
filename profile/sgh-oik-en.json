@@ -1,7 +1,7 @@
 {
   "_inherits": "sgh-oik-pl",
   "_meta": {
-    "name": "Organizacja i Kierowanie (SGH) — English output"
+    "name": "SGH - Organizacja i Kierowanie (EN)"
   },
   "_note": "English-output sibling of sgh-oik-pl: the SAME typography, but a list generated in English. It overrides only what the OUTPUT language governs — document_language (journal quotation marks, single-letter-conjunction spacing), section names, no_date, section_title, and the five templates that carried a Polish literal (book/edited_book „t.” -> „Vol.”, article „nr art.” -> „art. no.”, dataset „[zbiór danych]” -> „[dataset]”, software „wersja” -> „version”). It deliberately does NOT touch the markers (in_marker/ed_marker/pages/edition/volume_issue/editor/in_collective): those are keyed by the ENTRY's language (compose.py), so a Polish work cited inside this English list still reads „[w:]”/„s.”. DRIFT RISK of the template fork: if sgh-oik-pl changes any of the five forked template lines, mirror the change here — the shared parts of those templates are duplicated, not inherited. Everything else (citation, authors, sorting, numbering, mandatory_fields, alternative_fields, the other templates) is inherited unchanged.",
   "document_language": "en",

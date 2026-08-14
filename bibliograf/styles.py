@@ -323,7 +323,7 @@ span.step { flex:none; width:1.6rem; height:1.6rem; border-radius:50%;
    for all of them, so the bars line up in a column, not in a staircase. */
 .step-content .slim-row > code.path-code,
 .step-content .slim-row > select { flex:none; box-sizing:border-box;
-    width:var(--field-width); height:var(--field-height); font-size:.86rem;
+    width:min(var(--field-width), 100%); height:var(--field-height); font-size:.86rem;
     padding:.3rem .5rem; margin:0 }
 code.path-code { display:flex; align-items:center; background:#fff;
                    border:1px solid var(--gray200); border-radius:4px;
@@ -413,7 +413,7 @@ header.site { display:flex; align-items:center; justify-content:space-between;
    it lines up with the style step above it — and stands ~3x taller, an easy target;
    the „New” button sits beside it, like the local build's file-step buttons. */
 .step-content .slim-row.upload-row { align-items:flex-start }
-.step-content .upload-row .dropzone { width:var(--field-width); box-sizing:border-box;
+.step-content .upload-row .dropzone { width:min(var(--field-width), 100%); box-sizing:border-box;
     min-height:calc(3 * var(--field-height)); margin:0; padding:.5rem 1rem;
     display:flex; align-items:center; justify-content:center }
 .dropzone:hover, .dropzone:focus { border-color:var(--sgh); outline:none }

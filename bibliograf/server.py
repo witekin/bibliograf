@@ -288,9 +288,18 @@ def _file_state(file, profile_name):
     try:
         prof = profile.load(profile_name)
         reading = reader.read(file)
+        # The style the SHEET itself carries (migrated through the L3 rename), so the
+        # data step can offer to save when the chosen style differs from it -- the
+        # profile is folded into the freshness fingerprint too, but only for an
+        # already-STAMPED sheet; this covers the never-stamped clean sheet. Filtered to
+        # a SHIPPED profile (like _sheet_profile_of and web/app.py): an unshippable ghost
+        # style must not read as a permanent, unclearable mismatch the dropdown can't fix.
+        saved = reading.settings.get("profile") or ""
+        saved = settings.RENAMED_PROFILES.get(saved, saved)   # pre-rename name → current
         state = dict(items=len(reading.records), notes=check(reading, prof),
                      records=reading.records, prof=prof, error=None,
                      old_format=False,
+                     saved_profile=saved if saved in profile.list_profiles() else "",
                      interface_language=reading.settings.get("interface_language"))
     except reader.OldFormatError:
         # An older-format sheet: not a generic error but a conversion candidate.
@@ -773,8 +782,21 @@ def _step4_block(state, file, content, profile_name=""):
                 + t("html.step4_read_error",
                     err=html.escape(state["error"])) + "</div>"), "error"
 
+    # The style the sheet itself carries vs the chosen one -- computed BEFORE the empty
+    # check, so a 0-row sheet whose saved style differs can still be saved.
+    saved_profile = state.get("saved_profile") or ""
+    profile_differs = bool(saved_profile) and profile_name != saved_profile
+
     if not state["items"]:
-        return ('<p class="empty">' + t("html.step4_empty") + "</p>"), ""
+        if not profile_differs:
+            return ('<p class="empty">' + t("html.step4_empty") + "</p>"), ""
+        # 0 rows, but the chosen style differs from the one the sheet carries: offer to
+        # save that style into the (still empty) sheet, above the "file is empty" note.
+        return ('<button type="submit" formaction="/check" class="primary next">'
+                + _icon("pencil") + t("html.step4_save_button") + "</button>"
+                + '<p class="fineprint" style="margin:.35rem 0 .6rem">'
+                + t("html.step4_reason") + "</p>"
+                + '<p class="empty">' + t("html.step4_empty") + "</p>"), ""
 
     stamp, stale = _check_stamp(file, profile_name)
     gaps = [u for u in state["notes"] if u.is_error]
@@ -795,12 +817,16 @@ def _step4_block(state, file, content, profile_name=""):
     # all gaps, colors and notes from the previous run still sit in the sheet and
     # only this click removes them -- with an „are there notes" condition the
     # button would disappear exactly when it is most needed.
-    mismatch = stale or (not stamp and bool(state["notes"]))
+    # ...and it also appears when the chosen style differs from the one the SHEET
+    # carries: `profile_differs` is computed above (before the empty check).
+    mismatch = stale or (not stamp and bool(state["notes"])) or profile_differs
 
     c = []
     if mismatch:
-        reason = (t("html.step4_stale") if stamp
-                  else t("html.step4_no_stamp"))
+        # One why-agnostic line: stale / unsaved notes / style-changed can all be true
+        # at once, so a single honest statement cannot lie or mis-combine. The specifics
+        # live in the notes table below and in convert/relabel's own confirmations.
+        reason = t("html.step4_reason")
         # Yellow, because it is the only thing in the step to click, and it
         # should catch the eye. A pencil, not a magnifier: the button no longer
         # checks, it writes.
@@ -1900,7 +1926,7 @@ if (toOpen) document.getElementById(toOpen)?.showModal();
 <html lang="{current_lang.get()}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{PROGRAM_NAME}</title>
-<link rel="icon" type="image/svg+xml" href="/mark.svg">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
 {head_extra}{style_block}</head>
 <body><main>
 {language_button}
@@ -1969,6 +1995,17 @@ if (toOpen) document.getElementById(toOpen)?.showModal();
     return page.replace(" — ", " - ").encode("utf-8")
 
 
+def _default_browser_profile(profiles: list[str]) -> str:
+    """The style the www page opens on when the user has not chosen one: the same SGH
+    primary the desktop defaults to (settings.default_profile's `builtin`), NOT the
+    alphabetically-first profile -- otherwise the www would open on cite-them-right
+    instead of the SGH primary style. Falls back to the first available, or "" if
+    there are none."""
+    if "sgh-oficyna-pl" in profiles:
+        return "sgh-oficyna-pl"
+    return profiles[0] if profiles else ""
+
+
 def browser_page(profile_name: str | None = None,
                  lang: str = DEFAULT_LANG,
                  sheet_lang: str | None = None,
@@ -1993,8 +2030,7 @@ def browser_page(profile_name: str | None = None,
     tok_l = current_sheet_lang_linked.set(linked)
     try:
         if profile_name is None:
-            profiles = profile.list_profiles()
-            profile_name = profiles[0] if profiles else ""
+            profile_name = _default_browser_profile(profile.list_profiles())
         view = {
             "directory": Path("."),
             "profile_name": profile_name,

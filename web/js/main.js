@@ -31,6 +31,9 @@ let currentName = null;      // display name of the WORKING file (FS-resident); 
                              // re-render, so we never re-write it from a JS File —
                              // that would clobber a convert/relabel done in place.
 let lastConfirmBody = "";    // the „generate despite notes?” body, "" when clean
+let transformDirty = false;  // the working file was convert/relabel-transformed in place
+                             // (an ephemeral /work copy, LOST unless downloaded); keeps
+                             // the persist button shown even on a clean, note-free sheet.
 
 // --- tiny helpers -------------------------------------------------------------
 
@@ -260,7 +263,10 @@ async function handleFile(file, adopt = true) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fsPath = app.prepare_input(file.name);   // engine reads a real-named copy
   pyodide.FS.writeFile(fsPath, bytes);
-  currentName = file.name;                        // the working file's display name
+  currentName = file.name;                        // provisional; validate returns the
+                                                  // canonical working name (our own
+                                                  // download tokens trimmed) below
+  transformDirty = false;                         // a fresh upload starts clean
   if (zone) zone.classList.add("loaded");
   if (hint) hint.textContent = t("web.file_loaded", { name: file.name });
 
@@ -270,6 +276,13 @@ async function handleFile(file, adopt = true) {
   // one that style would apply.
   setStatus(status, t("web.validating"));
   const res = revalidate();
+  // Adopt the engine's canonical working name for display (our own download tokens
+  // trimmed from a re-uploaded copy), so „Wczytano:” and later download names all
+  // build on the same stable base.
+  if (res && res.working_name) {
+    currentName = res.working_name;
+    if (hint) hint.textContent = t("web.file_loaded", { name: currentName });
+  }
   if (adopt) adoptSheetProfile(res);
 }
 
@@ -310,9 +323,13 @@ function revalidate() {
     setStepState(res.state);
     lastConfirmBody = res.confirm_body || "";   // gate Generate if there are notes
     if (g) g.disabled = false;
-    // „Save the notes into a sheet” is offered when the check found notes — the
-    // browser counterpart of the local page's button, in the data step.
-    if (da) da.hidden = (res.state === "ok");
+    // „Download sheet” (persist the working file) is offered when the sheet on screen
+    // would differ from the file the user holds -- notes to write, the chosen style
+    // differs from the sheet's own, OR the file was convert/relabel-transformed (an
+    // ephemeral /work copy, lost unless downloaded). One why-agnostic control.
+    const sel = $("profile");
+    const profileDiffers = !!res.sheet_profile && sel && sel.value !== res.sheet_profile;
+    if (da) da.hidden = !(res.state !== "ok" || profileDiffers || transformDirty);
   } else if (res.error_kind === "old_format") {
     setStatus(status, "");                       // clear „checking file…”
     if (dataState) dataState.innerHTML = res.convert_offer || "";
@@ -417,8 +434,10 @@ async function onAnnotate() {
   const res = JSON.parse(app.annotate($("profile").value));
   if (!res.ok) { setStatus(status, res.message, true); return; }
   // One click: annotate AND download. The button stays, so clicking again just
-  // re-downloads — no „shrinks first, downloads on the second click”.
-  triggerDownload(res.path, `${stemOf(currentName)}-uwagi.xlsx`, MIME.xlsx);
+  // re-downloads — no „shrinks first, downloads on the second click”. The engine
+  // names the download (working name + a minute-stamp, so repeated saves stay
+  // unique without the browser's „ (1)(2)” counters).
+  triggerDownload(res.path, res.filename || `${stemOf(currentName)}.xlsx`, MIME.xlsx);
   setStatus(status, t("web.annotated_ready"));
 }
 
@@ -431,6 +450,7 @@ async function onRelabel(lang) {
   const res = JSON.parse(app.relabel_in_place(lang));
   if (!res.ok) { setStatus($("status"), res.message, true); return; }
   currentName = res.filename || currentName;   // headers relabeled → new working name
+  transformDirty = true;             // the relabeled file lives only in /work now
   restoreLoaded();
   adoptSheetProfile(revalidate());
 }
@@ -448,6 +468,7 @@ async function onConvert() {
   // converted” sheet: if they want the file, „download sheet with notes” is the
   // useful one (it carries the notes too).
   currentName = res.filename || currentName;
+  transformDirty = true;             // the converted 3.0 file lives only in /work now
   restoreLoaded();
   adoptSheetProfile(revalidate());   // the converted sheet may carry its own style
   setStatus(status, t("web.converted_ready"));
@@ -572,9 +593,22 @@ async function start() {
   wire();
   await boot();
 
-  // If the remembered language differs from the language the page was built in,
+  // Restore the remembered STYLE (last_profile) -- a per-browser preference, like the
+  // language above. Applied at boot BEFORE any sheet is loaded; a sheet's own style
+  // then overrides it via adoptSheetProfile (precedence: sheet-profile > last_profile >
+  // the baked default). Only if it is still a shipped option.
+  const sel = $("profile");
+  const rememberedProfile = recall("last_profile");
+  let profileRestored = false;
+  if (sel && rememberedProfile && sel.value !== rememberedProfile
+      && [...sel.options].some((o) => o.value === rememberedProfile)) {
+    sel.value = rememberedProfile;
+    profileRestored = true;
+  }
+
+  // If the remembered language OR style differs from what the page was built in,
   // bring the whole page to it now that the engine can render.
-  if (app && getLang() !== built) await rerender();
+  if (app && (getLang() !== built || profileRestored)) await rerender();
 }
 
 start();

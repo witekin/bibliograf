@@ -300,7 +300,7 @@ def build_fields(record: Record, profile: dict) -> dict[str, str]:
     # ONLY when the DOI will actually be printed: a type whose template has no
     # {doi} slot (book, thesis, webpage, software…) cannot show the DOI, so
     # suppressing the URL/access date there would drop the record's only locator
-    # silently — a readiness-panel regression from applying the flags globally.
+    # silently — the regression a global application of the flags would introduce.
     doi_cfg = profile.get("doi", {})
     doi_shown = bool(record["doi"]) and "{doi}" in profile.get(
         "templates", {}).get(record.type_, "")

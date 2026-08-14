@@ -1,6 +1,6 @@
 """Bibliography suite — generating a bibliography from an Excel sheet."""
 
-__version__ = "0.5"
+__version__ = "0.51"
 
 # When Excel saves our file it moves dropdown lists and conditional formatting
 # into the „extLst” extension, and openpyxl on read prints to the console
@@ -11,6 +11,7 @@ __version__ = "0.5"
 import warnings as _warnings
 
 for _msg in ("Conditional Formatting extension is not supported",
-            "Data Validation extension is not supported"):
+            "Data Validation extension is not supported",
+            "Workbook contains no default style"):
     _warnings.filterwarnings("ignore", message=_msg, category=UserWarning,
                              module="openpyxl.*")

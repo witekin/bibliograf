@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import datetime
 import html
+import json
 import os
 import re
 import sys
@@ -39,10 +40,10 @@ from urllib.parse import parse_qs, quote, urlencode, urlparse
 from . import __version__ as PAGE_VERSION
 from . import sheet as sheet_module
 from . import reader, profile, compose, settings, output, convert, relabel
-from .preview import _fragments_html
+from .preview import _fragments_html, _listing_html
 from .i18n import (t, current_lang, current_sheet_lang,
-                   current_sheet_lang_linked, DEFAULT_LANG,
-                   available_languages)
+                   current_sheet_lang_linked, current_update_consent,
+                   DEFAULT_LANG, available_languages)
 from .schema import COLUMNS_BY_NAME, NOTES_COLUMN, label_of, strip_em_dash
 from .validator import (apply_notes, data_fingerprint, check,
                         CARD_STAMP_ROW, CARD_FINGERPRINT_ROW)
@@ -51,6 +52,11 @@ from .styles import MARK, MARK_COLOR, STYLE, WEB_STYLE
 PROGRAM_NAME = "Bibliograf"
 
 MAX_NOTES_ON_PAGE = 5
+
+# Entries shown in the on-page listing preview before the „show the rest” fold.
+# Single source for both builds: web/app.py imports it, so the www and desktop
+# previews collapse at the same point (0.52 F1).
+PREVIEW_LIMIT = 10
 
 
 
@@ -77,12 +83,13 @@ def _open_in_system(path: Path) -> None:
         except Exception:
             pass
         os.startfile(str(path))                   # noqa: S606
-        # A FOLDER opens Explorer, a fresh process the call above already lifts.
-        # A FILE handed to an already-running Word/Excel opens in that long-lived
-        # process (DDE) and stays in the background — only that case needs the
-        # extra push (UAT #15). Left off folders, whose behaviour is proven.
-        if path.is_file():
-            _lift_document_window(path)
+        # A window handed to an ALREADY-RUNNING host opens behind and only flashes
+        # in the taskbar — measured on the frozen exe for BOTH a file given to a
+        # long-lived Word/Excel AND a folder given to a running Explorer (it comes
+        # up minimized). A fresh host (Explorer/Word closed) is foregrounded by the
+        # AllowSetForegroundWindow call above; the running-host case needs the extra
+        # push, so we lift files and folders alike.
+        _lift_document_window(path)
         return
     import shutil
     import subprocess
@@ -93,7 +100,7 @@ def _open_in_system(path: Path) -> None:
 
 
 def _lift_document_window(path: Path) -> None:
-    """UAT #15 (experiment): bring a just-opened document to the foreground.
+    """Experiment: bring a just-opened document to the foreground.
 
     `os.startfile` foregrounds a freshly SPAWNED process, so Explorer (new each
     time) comes up in front; but a document handed to an ALREADY-RUNNING Word or
@@ -113,7 +120,13 @@ def _lift_document_window(path: Path) -> None:
         from ctypes import wintypes
     except Exception:
         return
-    stem = path.stem.lower()
+    is_dir = path.is_dir()
+    target = (path.name if is_dir else path.stem).lower()
+    if not target:
+        # A drive root (e.g. C:\) has an empty name, which would match EVERY
+        # window title as a substring and lift the wrong Explorer. os.startfile
+        # already opened the right one; skip the lift rather than guess.
+        return
 
     def run() -> None:
         try:
@@ -131,9 +144,17 @@ def _lift_document_window(path: Path) -> None:
                 buf = ctypes.create_unicode_buffer(length + 1)
                 user32.GetWindowTextW(hwnd, buf, length + 1)
                 title = buf.value.lower()
-                # The generated file stem is long and unique; pairing it with the
-                # app name keeps a stray match from lifting the wrong window.
-                if stem in title and ("word" in title or "excel" in title):
+                # Pair the name with a class/app check so a same-named window of
+                # another app is never lifted by mistake: a folder is an Explorer
+                # window (CabinetWClass, title = folder name); a document is a Word/
+                # Excel window (title carries the long, unique file stem).
+                if is_dir:
+                    cls = ctypes.create_unicode_buffer(64)
+                    user32.GetClassNameW(hwnd, cls, 64)
+                    hit = target in title and cls.value == "CabinetWClass"
+                else:
+                    hit = target in title and ("word" in title or "excel" in title)
+                if hit:
                     found.append(hwnd)
                     return False
                 return True
@@ -145,7 +166,11 @@ def _lift_document_window(path: Path) -> None:
                 if found:
                     hwnd = found[0]
                     user32.ShowWindow(hwnd, 6)      # SW_MINIMIZE
-                    user32.ShowWindow(hwnd, 3)      # SW_MAXIMIZE -> foreground + full
+                    # A document is left maximized (SW_MAXIMIZE, 3) as before; a
+                    # folder is only RESTORED (SW_RESTORE, 9) — Explorer should come
+                    # to the front, not fill the screen. The minimize first is what
+                    # lets a windowless background process grab the foreground.
+                    user32.ShowWindow(hwnd, 9 if is_dir else 3)
                     user32.SetForegroundWindow(hwnd)
                     return
                 time.sleep(0.15)
@@ -349,10 +374,18 @@ ICONS = {
                 '<path d="M12 17.5v.01"/>',
     "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     "exclamation": '<path d="M12 6.5v7"/><path d="M12 17.5v.01"/>',
-    "globe": '<circle cx="12" cy="12" r="9"/><path d="M12 3v18"/>'
-             '<path d="M3 12h18"/><path d="M12 3c-3.6 3-3.6 15 0 18"/>'
-             '<path d="M12 3c3.6 3 3.6 15 0 18"/>'
-             '<path d="M4.6 7.5h14.8"/><path d="M4.6 16.5h14.8"/>',
+    # Settings cog: a proper toothed gear (hub + a ring whose outline steps in and
+    # out as eight teeth), NOT a spoked sun. The header button that once showed a
+    # globe („Language") now that the modal holds more than language (the update
+    # toggle), so it reads as „Settings". Stroke outline, matching the _icon wrapper.
+    "gear": '<circle cx="12" cy="12" r="3"/>'
+            '<path d="M13.56 4.97L14.67 2.36L16.92 3.30L15.87 5.93L18.07 8.13'
+            'L20.70 7.08L21.64 9.33L19.03 10.44L19.03 13.56L21.64 14.67'
+            'L20.70 16.92L18.07 15.87L15.87 18.07L16.92 20.70L14.67 21.64'
+            'L13.56 19.03L10.44 19.03L9.33 21.64L7.08 20.70L8.13 18.07'
+            'L5.93 15.87L3.30 16.92L2.36 14.67L4.97 13.56L4.97 10.44'
+            'L2.36 9.33L3.30 7.08L5.93 8.13L8.13 5.93L7.08 3.30L9.33 2.36'
+            'L10.44 4.97Z"/>',
 }
 
 
@@ -454,8 +487,12 @@ def _check_stamp(file: Path, profile_name: str = "") -> tuple[str, bool]:
 NOTES_VISIBLE = 5
 
 
-def _check_block(state, file: Path) -> str:
+def _check_block(state, file: Path, desktop: bool = False) -> str:
     """One summary and one notes table.
+
+    `desktop` (default False, so the www build is untouched) makes the sheet name in
+    the footnote a clickable open-in-Excel control (0.52 F2): the www build has no
+    filesystem, so it keeps the plain `<code>` name.
 
     Earlier the same thing was shown twice: „Braki w danych” counted on entering
     the page and „Wynik” after clicking Sprawdź -- two headings, two summaries
@@ -537,16 +574,27 @@ def _check_block(state, file: Path) -> str:
                      + t("html.check_collapse") + "</span></label>")
         c.append("</div>")
     # The notes column is named in the SHEET's OWN language, not the interface
-    # language (UAT #6): the footnote DESCRIBES the file's contents, so an English
+    # language: the footnote DESCRIBES the file's contents, so an English
     # sheet read under a Polish UI must say „Validation notes", not „Uwagi
     # walidacji" — the same write-path rule as apply_notes. The card „Validation"
     # is language-independent (reader.VALIDATION_SHEET), so it stays a literal in
     # the clause. The verb is „trafiają do"/„go into" (purpose, not a false past
-    # tense — UAT #8): the notes may not be in the file yet.
+    # tense): the notes may not be in the file yet.
     sheet_lang = state.get("interface_language") or DEFAULT_LANG
+    # On desktop the sheet name opens the .xlsx in Excel on click (0.52 F2), the same
+    # /open?purpose=sheet action as the „Open in Excel” button in step 3 — a bare
+    # button styled like the plain <code> the www build keeps, with a title tooltip
+    # as the only hint. www (desktop=False) keeps the plain <code>: no filesystem.
+    if desktop:
+        file_html = ('<button type="submit" class="filename-open" formaction="/open"'
+                     ' formnovalidate name="purpose" value="sheet" title="'
+                     + html.escape(t("html.btn_open_excel")) + '">'
+                     + html.escape(file.name) + "</button>")
+    else:
+        file_html = f"<code>{html.escape(file.name)}</code>"
     c.append('<p class="fineprint">'
              + t("html.check_footnote",
-                 file=f"<code>{html.escape(file.name)}</code>",
+                 file=file_html,
                  column=html.escape(label_of(NOTES_COLUMN, sheet_lang))) + "</p>")
     return chr(10).join(c)
 
@@ -646,7 +694,14 @@ def _mismatch_banner(sheet_lang: str, target_lang: str,
         action = "onclick=\"document.getElementById('mmismatch').showModal()\""
     return (
         '\n        <div class="message warning">'
+        # Broken into a lead + a „what changes” + a „what stays” line (final check
+        # 0.52 #1): one paragraph read as a wall of text. The changes/keeps clauses
+        # are shared with the mmismatch dialog, so both stay consistent. The honest
+        # distinction — relabel REWRITES the type/yes-no/notes cells, titles/authors
+        # /typed text are untouched — is preserved, only reshaped.
         + t("html.mismatch_banner", current=current, target=target)
+        + "<br>" + t("html.mismatch_changes", target=target)
+        + "<br>" + t("html.mismatch_keeps")
         + '<div class="buttons"><button type="button" class="secondary" '
         + action + ">"
         + t("html.mismatch_relabel", target=target)
@@ -659,7 +714,7 @@ def _relabel_success(new_name: str,
     """The HOLD message after ``/relabel`` — shown only when the core left cells
     it could not recognize (fork C: a `typ`/`ze_zm` value in no shipped language).
     A clean relabel no longer reaches here: `_relabel` redirects to the result
-    like `/convert` (UAT #10), so this path exists to KEEP the user on the current
+    like `/convert`, so this path exists to KEEP the user on the current
     file and show which cells stayed in the old spelling before they switch.
 
     It NAMES the new file ``<stem>-<lang>.xlsx``, lists the unrecognized rows, and
@@ -691,8 +746,8 @@ def _relabel_exists_offer(existing: Path, target_lang: str) -> str:
     """Shown when „Translate" is clicked but the target already exists
     (`relabel.OutputExistsError`). Instead of dead-ending on „delete it or
     rename", we OFFER to switch to the translation that is already there — the
-    common „do it a second time" case is simply „switch, it's already made"
-    (UAT #10). A genuine re-translation (the source changed) still needs the old
+    common „do it a second time" case is simply „switch, it's already made".
+    A genuine re-translation (the source changed) still needs the old
     file removed, which the message states. Amber „.message.warning" tier:
     advisory and actionable, not an error — the file existing is fine.
     """
@@ -736,23 +791,27 @@ def render_action_result(result: "ActionResult") -> str:
                     file=f"<code>{html.escape(result.target_name)}</code>")
                 + "</div>")
     if kind == "composed":
-        warning = (t("html.composed_skipped", skipped=result.skipped)
-                   if result.skipped else "")
+        # Final check 0.52 #4: the finished-file card (server._result_card via
+        # _work_block) already shows the file name, the entry count and the full
+        # save folder, so repeating them in a lead here was pure redundancy. Say
+        # nothing when the compose was clean — the card is the result — and surface
+        # ONLY the exceptional clauses the card cannot carry: rows dropped from the
+        # listing (`composed_skipped`) and notes that could not be written back to
+        # the sheet (`composed_not_saved_*`). The standalone clauses keep their own
+        # wording (the leading space that used to glue them to the lead is stripped).
+        parts = []
+        if result.skipped:
+            parts.append(t("html.composed_skipped", skipped=result.skipped).strip())
         if result.not_saved and result.not_saved[0] == "perm":
-            not_saved = (' <span class="warning">'
+            parts.append('<span class="warning">'
                          + t("html.composed_not_saved_perm",
                              err=html.escape(result.not_saved[1])) + "</span>")
         elif result.not_saved and result.not_saved[0] == "generic":
-            not_saved = (' <span class="warning">'
+            parts.append('<span class="warning">'
                          + t("html.composed_not_saved_generic") + "</span>")
-        else:
-            not_saved = ""
-        return ('<div class="message">'
-                + t("html.composed",
-                    items=f"<strong>{_checked_items(result.composed)}</strong>",
-                    file=f"<code>{html.escape(result.saved_name)}</code>",
-                    warning=warning, not_saved=not_saved)
-                + "</div>")
+        if not parts:
+            return ""
+        return '<div class="message">' + " ".join(parts) + "</div>"
     raise ValueError(f"unknown result kind: {kind!r}")
 
 
@@ -842,11 +901,46 @@ def _step4_block(state, file, content, profile_name=""):
     # click did nothing.
     if content:
         c.append(content)
-    c += ['<div class="step-result">', _check_block(state, file), "</div>"]
+    c += ['<div class="step-result">', _check_block(state, file, desktop=True),
+          "</div>"]
     return chr(10).join(c), step_state
 
 
-def _result_card(docx_name: str, meta_html: str, badge_html: str,
+def _preview_inner(listing, prof: dict, composed: int) -> str:
+    """The on-page listing preview body, SHARED by the desktop result (0.52 F1)
+    and the www build (web/app.py). It renders the composed listing exactly as it
+    reads in Word (preview._listing_html) and, past PREVIEW_LIMIT entries, wraps the
+    tail in a CSS-only „show the rest” toggle — the same collapse idiom the notes
+    table uses. Kept in one place so the two builds stay byte-for-byte identical."""
+    body = _listing_html(listing, prof, collapse_after=PREVIEW_LIMIT)
+    if composed <= PREVIEW_LIMIT:
+        return body
+    return ('<div class="preview-collapse">'
+            '<input type="checkbox" id="all-entries" hidden>\n'
+            + body
+            + '\n<label for="all-entries" class="more"><span class="when-collapsed">'
+            + t("web.preview_more", count=composed - PREVIEW_LIMIT)
+            + '</span><span class="when-expanded">'
+            + t("html.check_collapse") + "</span></label></div>")
+
+
+def _preview_block(listing, prof: dict, composed: int) -> str:
+    """The whole desktop preview region below the finished-file card (0.52 F1):
+    the „List preview” heading and the bordered `.preview` card wrapping the shared
+    `_preview_inner`. Mirrors the www build's `#preview-wrap` shell (there the shell
+    is baked into the page and main.js fills `#preview`); here the server fills it
+    directly, since the desktop build has no main.js. Desktop-only — the www page
+    keeps its own hidden shell, so this never reaches the browser transport.
+
+    The leading newline+indent lets the template append this right after `{work_html}`
+    with no separator, so an empty work_extra (every non-compose render, and the whole
+    www build) leaves the page byte-identical — no stray blank line."""
+    return ('\n  <div id="preview-wrap"><h2>' + t("web.preview_heading")
+            + '</h2><div id="preview" class="preview">'
+            + _preview_inner(listing, prof, composed) + "</div></div>")
+
+
+def _result_card(name_html: str, meta_html: str, badge_html: str,
                  buttons_html: str) -> str:
     """The finished-file card: the file name, the „N entries, style X, made DATE”
     line, a freshness badge and the action buttons.
@@ -855,9 +949,14 @@ def _result_card(docx_name: str, meta_html: str, badge_html: str,
     read from disk) and the www build's `web/app.py` (download links, from the
     bytes just composed in memory). One card, only the actions differ — the same
     „no dualism” rule as the rest of the page: the result looks identical, the
-    transport swaps underneath."""
+    transport swaps underneath.
+
+    `name_html` is the pre-built file-name element, so the caller owns its escaping
+    and its markup: the desktop build passes a clickable open-in-Word button (0.52
+    F2), the www build a plain `<code>`. Both read identically; only desktop opens
+    the file on click."""
     return ('<div class="card action"><div class="done"><div>'
-            f"<code>{html.escape(docx_name)}</code>"
+            f"{name_html}"
             f'<div class="fineprint">{meta_html}</div>'
             f"<div>{badge_html}</div></div>"
             f'<div class="two-buttons">{buttons_html}</div></div></div>')
@@ -886,21 +985,62 @@ def _work_block(state, file, profile_name, directory):
                  + "</span>" if outdated else
                  '<span class="ok">' + t("html.work_current") + "</span>")
         count = state["items"] if state else 0
+        # The finished file lands in the working folder, but the browser tab never
+        # showed WHERE — only the console did, which a non-technical user does not read.
+        # Name the folder under the meta line and add an „Open in Explorer"
+        # button (reusing the /open?purpose=folder path and the btn_open_explorer label,
+        # so no third phrase for the same action). Desktop-only: the www result card
+        # (web/app.py) has no filesystem and builds its own meta, so it is untouched.
+        # The save folder is already shown in step 1 (the folder picker) and the
+        # „Open in Explorer” button opens it, so repeating the full path here was
+        # redundant — dropped (final-check v2). Just the count/style/date line.
         meta = t("html.work_meta", items=_items_count(count),
                  style=html.escape(profile_name), when=_when(docx))
-        buttons = ('<button type="submit" class="download" formaction="/open"'
-                   ' formnovalidate name="purpose" value="docx">'
-                   + _icon("page_text") + t("html.work_open_word") + "</button>"
-                   f'<a class="download" href="/download?file={quote(docx.name)}">'
-                   + _icon("down") + t("html.work_download") + "</a>")
-        card = _result_card(docx.name, meta, badge, buttons)
+        # v2 button hierarchy: the happy path is „open in Word and copy into your
+        # doc”, so „Open in Word” is the only icon+label button and is pushed RIGHT
+        # (margin-left:auto). „Download” and „Open in Explorer” are secondary —
+        # icon-only, on the LEFT, each naming itself via title + aria-label (an
+        # icon-only control must carry its phrase for the keyboard and screen reader).
+        dl = html.escape(t("html.work_download"))
+        expl = html.escape(t("html.btn_open_explorer"))
+        buttons = (
+            f'<a class="download icon" href="/download?file={quote(docx.name)}"'
+            f' title="{dl}" aria-label="{dl}">' + _icon("down") + "</a>"
+            '<button type="submit" class="download icon" formaction="/open"'
+            f' formnovalidate name="purpose" value="folder" title="{expl}"'
+            f' aria-label="{expl}">' + _icon("folder") + "</button>"
+            '<button type="submit" class="download" formaction="/open"'
+            ' formnovalidate name="purpose" value="docx" style="margin-left:auto">'
+            + _icon("page_text") + t("html.work_open_word") + "</button>")
+        # The file name itself opens the .docx in Word on click (0.52 F2), the same
+        # action as the „Open in Word” button beside it (/open, purpose=docx). It is
+        # a bare button styled to read exactly like the www card's plain <code>, with
+        # a title tooltip as the only affordance hint — no visible label. Desktop-only:
+        # it lives in the compose <form>, and the www card keeps its plain <code>.
+        name_html = ('<button type="submit" class="filename-open" formaction="/open"'
+                     ' formnovalidate name="purpose" value="docx" title="'
+                     + html.escape(t("html.work_open_word")) + '">'
+                     + html.escape(docx.name) + "</button>")
+        card = _result_card(name_html, meta, badge, buttons)
 
     right = ['<div class="aside">']
     if file is not None and (file.parent / f"~${file.name}").exists():
         right.append('<p class="warning">'
                      + t("html.work_excel_open") + "</p>")
     right.append("</div>")
-    return '<div class="busy">' + card + "".join(right) + "</div>"
+    # The on-page preview is PERSISTENT, not only shown right after composing: when
+    # a CURRENT .docx exists for the open sheet (the card shows it on load), render
+    # its listing too — from the records already read into `state`, so no re-read.
+    # Opening the app on a sheet composed earlier then shows the card AND the
+    # preview. Empty when there is no current docx (docx None / outdated) or no
+    # records; the caller uses it as work_extra only when a compose did not set one.
+    load_preview = ""
+    if (docx is not None and not outdated
+            and state and state.get("records") and state.get("prof")):
+        load_preview = _preview_block(
+            compose.build_listing(state["records"], state["prof"]),
+            state["prof"], len(state["records"]))
+    return '<div class="busy">' + card + "".join(right) + "</div>", load_preview
 
 
 EXAMPLE_ROWS = [
@@ -1135,6 +1275,13 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
               f'<input type="hidden" name="profile" value="{html.escape(profile_name)}">')
 
     # --- folder choice ---
+    # A folder-navigation fallback for the native „Browse…" dialog: the current
+    # path, then „.." and the subfolders (each with how many sheets it holds) in ONE
+    # scannable column. Picking a SHEET is not done here — that lives once, in the
+    # step-2 dropdown — so this stays a pure folder picker (the in-modal sheet
+    # list duplicated step 2). Folder links carry only a NAME, never
+    # the home path. This picker is the fail-soft floor: /pick-folder
+    # reopens it whenever the native dialog returns None (cancel / unavailable).
     parent = directory.parent
     f = ['<dialog id="mfolder"><form method="dialog" class="close">'
          '<button aria-label="' + t("html.close_aria") + '">×</button></form>',
@@ -1142,28 +1289,29 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
          '<p class="fineprint">'
          + t("html.folder_now",
              dir=f"<code>{html.escape(str(directory))}</code>") + "</p>"]
-    if parent != directory:
-        # „..", resolved against the current directory server-side — the link
-        # names no path, so the home directory never enters the href (UAT #12).
-        f.append(f'<p><a href="{_link(enter_folder="..")}">'
-                 + t("html.up_dir",
-                     name=html.escape(parent.name or str(parent))) + "</a></p>")
     try:
         subdirs = sorted(x for x in directory.iterdir()
                          if x.is_dir() and not x.name.startswith((".", "__")))
     except OSError:
         subdirs = []
-    if subdirs:
-        f.append('<ul class="directories">')
-        for x in subdirs[:60]:
-            try:
-                count = len([y for y in x.glob("*.xlsx") if not y.name.startswith("~$")])
-            except OSError:
-                count = 0
-            f.append(f'<li><a href="{_link(enter_folder=x.name)}">'
-                     f'{html.escape(x.name)}</a><span class="fineprint">'
-                     f'{t("html.folder_count", count=count) if count else ""}</span></li>')
-        f.append("</ul>")
+    rows: list[str] = []
+    if parent != directory:
+        # „..", resolved against the current directory server-side — the link
+        # names no path, so the home directory never enters the href.
+        rows.append(f'<li class="up"><a href="{_link(enter_folder="..")}">'
+                    + _icon("up") + t("html.up_dir",
+                        name=html.escape(parent.name or str(parent))) + "</a></li>")
+    for x in subdirs[:60]:
+        try:
+            count = len([y for y in x.glob("*.xlsx") if not y.name.startswith("~$")])
+        except OSError:
+            count = 0
+        badge = (f'<span class="count">{t("html.folder_count", count=count)}</span>'
+                 if count else "")
+        rows.append(f'<li class="dir"><a href="{_link(enter_folder=x.name)}">'
+                    + _icon("folder") + html.escape(x.name) + "</a>" + badge + "</li>")
+    if rows:
+        f.append('<ul class="browser">' + "".join(rows) + "</ul>")
     else:
         f.append('<p class="empty">' + t("html.no_subfolders") + "</p>")
     f += ["<h3>" + t("html.new_subfolder_h") + "</h3>",
@@ -1175,7 +1323,7 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
           + t("html.create_button") + "</button></form>",
           "<h3>" + t("html.paste_path_h") + "</h3>",
           # POST, not GET: a pasted path travels in the request body, so it never
-          # lands in the address bar (UAT #12). The handler saves it and reopens
+          # lands in the address bar. The handler saves it and reopens
           # the picker. The visible input still shows the current folder to edit —
           # that is the field's whole job, and it is not a link the eye reads as a
           # URL.
@@ -1244,7 +1392,7 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
     # same page with `interface_language=`/`sheet_language=`; the GET handler saves
     # that one setting and 303-redirects WITHOUT the param, so the reloaded page
     # renders with the new target. The busy overlay covers the reload (a full
-    # navigation looks frozen without it — UAT #1). Drawn only when more than one
+    # navigation looks frozen without it). Drawn only when more than one
     # language ships; a single-language build has nothing to switch to.
     m: list[str] = []
     if len(available_languages()) > 1:
@@ -1255,8 +1403,8 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
                 f'{html.escape(t("html.lang_name_" + code))}</option>'
                 for code in available_languages())
 
-        # Just the one setter param — directory/sheet/profile are server state now
-        # (UAT #12), so the onchange no longer spells the home path into the URL.
+        # Just the one setter param — directory/sheet/profile are server state now,
+        # so the onchange no longer spells the home path into the URL.
         def _lang_jump(param: str) -> str:
             return (f"showBusy('{t('html.working_label')}');"
                     f"location='/?{param}='+encodeURIComponent(this.value)")
@@ -1289,7 +1437,7 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
                  "</dialog>"]
         else:
             # The local build navigates on change (303-redirect), carrying just
-            # the one setter param (UAT #12).
+            # the one setter param.
             nav_i = f' onchange="{_lang_jump("interface_language")}"'
             nav_s = f' onchange="{_lang_jump("sheet_language")}"'
             nav_link = f' onchange="{check_jump}"'
@@ -1308,6 +1456,23 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
                  + (" checked" if linked else "")
                  + nav_link + "> " + t("html.link_sheet_lang")
                  + "</label>",
+                 # The update-check toggle. DESKTOP-ONLY: it sits in this non-browser
+                 # branch and never in the `browser` one above, so the www Settings
+                 # modal offers only language (bibliograf.eu is always „latest" -- an
+                 # update check there is meaningless, and shipping the toggle would be
+                 # dualism). Checked iff the user has consented; `page_script` wires its
+                 # change to a same-origin POST /update-consent (CSRF-guarded) and a
+                 # reload, so OFF means update_check="no" -> zero network. No inline
+                 # onchange nav (that would be a GET setter, unguarded) -- the JS fetch
+                 # keeps the write on the CSRF-checked POST path.
+                 # `title` on the label discloses the GitHub connection on the
+                 # re-enable path too -- the same fact the first-run line carries,
+                 # so turning the check back on is never a silent network opt-in.
+                 '<label class="language-link" title="'
+                 + html.escape(t("html.update_ask_tip"))
+                 + '"><input type="checkbox" id="update-toggle"'
+                 + (" checked" if current_update_consent.get() == "yes" else "")
+                 + "> " + t("html.update_toggle") + "</label>",
                  "</dialog>"]
 
     # --- header-language mismatch (relabel offer) ---
@@ -1327,10 +1492,18 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
         x = ['<dialog id="mmismatch"><form method="dialog" class="close">'
              '<button aria-label="' + t("html.close_aria") + '">×</button></form>',
              "<h3>" + t("html.mismatch_h") + "</h3>",
+             # Lead + „what changes” + „what stays” on three lines (final check
+             # 0.52 #1): the single paragraph read as a wall of text. The
+             # changes/keeps clauses are the same strings the persistent banner
+             # uses, so the two stay consistent. The honest distinction is kept
+             # (see _mismatch_banner), only the shape changed.
              '<p class="fineprint">'
              + t("html.mismatch_body",
                  current=html.escape(current_name),
-                 target=html.escape(target_name)) + "</p>",
+                 target=html.escape(target_name))
+             + "<br>" + t("html.mismatch_changes",
+                          target=html.escape(target_name))
+             + "<br>" + t("html.mismatch_keeps") + "</p>",
              '<div class="language-actions">'
              + '<form method="post" action="/relabel">' + hidden
              + f'<input type="hidden" name="sheet" '
@@ -1405,10 +1578,10 @@ def how_it_works_web() -> str:
         for n in ("1", "2", "3", "4"))
     # A pointer to the offline Windows build (from GitHub Releases). Only the WWW
     # „how it works" carries it — the desktop user already has the tool. Linked to
-    # /releases (not /releases/latest) so it stays valid before the first release
-    # exists (the tag-triggered CI build lands the exe there).
+    # /releases/latest — the newest release's own page, so the user lands straight on
+    # the download instead of clicking through the releases listing.
     offline = ('\n<p class="fineprint"><strong>' + t("web.hiw_offline_t")
-               + '</strong> <a href="https://github.com/witekin/bibliograf/releases"'
+               + '</strong> <a href="https://github.com/witekin/bibliograf/releases/latest"'
                + ' target="_blank" rel="noopener noreferrer">'
                + t("web.hiw_offline_b") + "</a>.</p>")
     return (
@@ -1446,14 +1619,16 @@ def _collect_page_state(directory: Path, chosen_sheet: str,
 
 
 def _page(directory: Path, chosen_sheet: str, profile_name: str,
-            content: str = "", dialog_: str = "", content_for: str = "") -> bytes:
+            content: str = "", dialog_: str = "", content_for: str = "",
+            work_extra: str = "") -> bytes:
     """Thin composition: gather the view-model, then render it."""
     return render_page(_collect_page_state(directory, chosen_sheet, profile_name),
-                       content, dialog_, content_for)
+                       content, dialog_, content_for, work_extra=work_extra)
 
 
 def render_page(view: dict, content: str = "", dialog_: str = "",
-                content_for: str = "", transport: str = "portable") -> bytes:
+                content_for: str = "", transport: str = "portable",
+                work_extra: str = "") -> bytes:
     """The page as bytes, from the view-model `_collect_page_state` produced.
     Rendering only — it reads no folder and no file of its own.
 
@@ -1479,6 +1654,13 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
     state = view["state"]
     file_marker = view["file_marker"]
     items_now = view["items_now"]
+    # Whether the chosen sheet is open in Excel right now (its ~$ lock file exists).
+    # The heartbeat reports the live state; this render-time value seeds the page so
+    # the JS only reloads on an actual CHANGE, not on the first poll.
+    # Desktop-only: the browser build has no filesystem, so `file` is always None.
+    excel_open = bool(file is not None
+                      and (file.parent / f"~${file.name}").exists())
+    excel_open_js = "true" if excel_open else "false"
     skipped_info = (
         '<p class="fineprint" style="margin:.3rem 0 0">'
         + t("html.skipped_info", count=skipped_count) + "</p>"
@@ -1495,13 +1677,13 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         f'{html.escape(_profile_label(p))}</option>'
         for p in profile.list_profiles())
     # Picking a profile saves it and reloads; directory/sheet stay server state,
-    # so the URL carries only the one setter param, never the home path (UAT #12).
+    # so the URL carries only the one setter param, never the home path.
     jump = "location='/?set_profile='+encodeURIComponent(this.value)"
     # The sheet select navigates like the profile one: picking a file reloads the
     # page for THAT file, so the data-state, the „notes are in file X" line and the
     # header-mismatch check all recompute. Without this the select changed only the
     # value carried by the next form submit, leaving the state on the page-load file
-    # (UAT: „switching files leaves the notes from the first one"). Only the file
+    # („switching files leaves the notes from the first one"). Only the file
     # name rides the URL now (the working directory is server state) -- a bare name,
     # no home path.
     sheet_jump = (f"showBusy('{t('html.working_label')}');"
@@ -1523,14 +1705,16 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         output_lang_hint = ('\n        <p class="fineprint" style="margin:.3rem 0 0">'
                             + t("html.output_lang_hint") + "</p>")
 
-    # The header's „🌐 Language" button, opening the `mlanguage` modal that
-    # consolidates BOTH language targets (interface + sheet headers). This
-    # replaces the former inline interface-language <select>: the two targets now
-    # live together behind one control rather than one sitting in the header and
-    # the other on the step-3 relabel button. Drawn only when more than one
-    # language ships (a single-language build has nothing to switch to, so the
-    # button and its modal would be dead chrome). The globe icon carries no text
-    # of its own; the label comes from `language_button`.
+    # The header's „⚙ Settings" button, opening the `mlanguage` modal that holds
+    # BOTH language targets (interface + sheet headers) AND, on the desktop build,
+    # the update-check toggle. This replaces the former inline interface-language
+    # <select>: the settings now live together behind one control rather than one
+    # sitting in the header and the other on the step-3 relabel button. Drawn only
+    # when more than one language ships (a single-language build has nothing to
+    # switch to, so the button and its modal would be dead chrome -- the update
+    # toggle alone does not justify it, and a single-language desktop build is not
+    # a shipped configuration). The gear icon carries no text of its own; the label
+    # comes from `language_button` (now „Settings").
     # The dialog opener. The local build fires it with an inline onclick; the www
     # build's strict CSP (no 'unsafe-inline') forbids inline handlers, so there it
     # carries a data-dialog attribute that main.js binds through one delegated
@@ -1555,7 +1739,7 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         language_button = (
             '<div class="ui-lang"><button type="button" class="edit" '
             + open_lang + ">"
-            + _icon("globe") + t("html.language_button") + "</button></div>")
+            + _icon("gear") + t("html.language_button") + "</button></div>")
 
     # The click's effect goes to the step it concerns. Earlier there was one
     # shared place in the fourth step, so the message „Zapisano N pozycji do
@@ -1563,7 +1747,7 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
     # Route the action's content to exactly ONE slot by `content_for`:
     #   "compose" -> section 5 (the bibliography result, `result_content`)
     #   "sheet"   -> step 3, under the sheet picker (relabel offer/refusal, right
-    #                by the „Translate" button that triggered it — UAT #10: these
+    #                by the „Translate" button that triggered it — these
     #                used to land in section 5, a screenful below the click)
     #   ""        -> step 4 / DATA STATE (the /check effect)
     sheet_result = content if content_for == "sheet" else ""
@@ -1598,14 +1782,14 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
                 and sheet_own_lang != target_lang):
             mismatch = (sheet_own_lang, target_lang)
 
-    # A PERSISTENT header-mismatch hint in the sheet-picker step (UAT #5). The
+    # A PERSISTENT header-mismatch hint in the sheet-picker step. The
     # „mmismatch" dialog auto-opens ONCE per file (its script gates on
     # sessionStorage), so after the first dismissal the warning vanished on every
     # return to the file. This banner stays for as long as the mismatch holds, with
     # a secondary „relabel to {target}" action that REOPENS the same dialog (the
     # existing relabel flow, no duplicate form). Drawn only when `mismatch` is set,
     # so a golden whose sheet matches its target adds nothing and stays byte-identical
-    # — exactly like the dialog itself. Severity tier (UAT): a non-blocking advisory,
+    # — exactly like the dialog itself. Severity tier: a non-blocking advisory,
     # so it takes the middle „.message.warning" card (amber) — one family with the
     # blocking „.message.error" converter card (red), one notch quieter (amber not
     # red, secondary button not primary). NOT the grey `.fineprint` whisper tier,
@@ -1623,7 +1807,8 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
     lbl_data = t("html.label_data")
     lbl_done = t("html.label_done")
     btn_change = t("html.btn_change")
-    btn_open = t("html.btn_open")
+    btn_browse = t("html.btn_browse")
+    btn_open_explorer = t("html.btn_open_explorer")
     btn_preview = t("html.btn_preview")
     btn_new = t("html.btn_new")
     btn_from_disk = t("html.btn_from_disk")
@@ -1633,6 +1818,7 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
     footer_text = t("html.footer")
     working_label = t("html.working_label")
     working_time = t("html.working_time")
+    browse_wait = t("html.browse_wait")
     js_many = t("html.js_many_items")
     js_change = t("html.js_change_style")
     js_sec = t("html.js_seconds")
@@ -1711,8 +1897,16 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         # here it hands back a downloaded copy instead of writing the file on disk).
         # #data-actions sits OUTSIDE #data-state so re-rendering the card does not
         # wipe it; main.js shows it whenever the check found notes.
+        # A single, deliberately NON-muted value line above the button: on
+        # the www build the desktop's `step4_reason` is absent, so nothing told the
+        # user WHAT the downloaded sheet carries — and the reflex is „why download what
+        # I just uploaded". Bold, full-ink weight (not `.fineprint`/gray, which the
+        # user read as „unimportant, skip it"). Www-only: it lives in this browser
+        # branch, so the desktop page and its goldens are untouched (no dualism).
         step4 = ('<div id="data-state"></div>'
                  '<div id="data-actions" hidden>'
+                 '<p class="annotate-value" style="margin:0 0 .5rem;font-weight:600">'
+                 + t("web.annotate_value") + "</p>"
                  '<button id="annotate" type="button" class="download">'
                  + _icon("pencil") + t("web.annotate_btn") + "</button></div>")
         # The result region below the steps: the finished-file card (app fills it
@@ -1729,6 +1923,16 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         dialogs_html = _dialogs(directory, profile_name, chosen_sheet, mismatch,
                                 transport="browser")
         page_script = ""     # web/js/main.js wires the browser build instead
+        # The „server stopped" overlay is desktop-only: the www build has no exe to
+        # close and no heartbeat that can go unreachable. Kept empty here so
+        # the fix never leaks into the shared page (no dualism).
+        down_overlay = ""
+        # The update-check UI is desktop/frozen-only (bibliograf.eu is always
+        # „latest"): the inline consent line and the „newer version" note are empty
+        # slots here, exactly like down_overlay/page_script, so the www page and its
+        # bundle carry no update markers at all (no dualism).
+        update_consent_line = ""
+        update_note = ""
     else:
         style_block = f"<style>{STYLE}</style>"
         head_extra = ""
@@ -1737,19 +1941,32 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         generate_type = "submit"
         generate_extra = ""
         hiw_block = how_it_works()
+        # Truthful, transient note after a native-dialog cancel / no-op
+        # (dialog_ == "pick-none"): the folder is UNCHANGED, not missing. It removes
+        # itself after ~5s so it never lingers or scares. Rendered ONLY on this state,
+        # so it never touches the render goldens; reuses the existing .hint class.
+        pick_note = (
+            (f'<p id="pick-note" class="hint">{t("html.folder_unchanged")}</p>'
+             '<script>setTimeout(function(){var e=document.getElementById("pick-note");'
+             'if(e)e.remove();},5000);</script>')
+            if dialog_ == "pick-none" else "")
         step_folder = f"""<li>{_step_badge(1, "")}
       <div class="step-content">
         <label>{lbl_folder}</label>
         <div class="slim-row">
           <code class="path-code" title="{html.escape(str(directory))}"
                 >{html.escape(_short_path(directory))}</code>
-          <button type="button" class="edit"
+          <button type="button" class="edit quiet icon" title="{btn_change}"
+                  aria-label="{btn_change}"
                   onclick="document.getElementById('mfolder').showModal()"
-                  >{_icon("pencil")}{btn_change}</button>
+                  >{_icon("pencil")}</button>
+          <button type="submit" class="edit accent" formaction="/pick-folder"
+                  formnovalidate name="purpose" value="browse"
+                  >{_icon("search")}{btn_browse}</button>
           <button type="submit" class="edit" formaction="/open"
                   formnovalidate name="purpose" value="folder"
-                  >{_icon("folder")}{btn_open}</button>
-        </div>
+                  >{_icon("folder")}{btn_open_explorer}</button>
+        </div>{pick_note}
       </div></li>
 
     """
@@ -1774,7 +1991,11 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         </div>
         {skipped_info}{mismatch_banner}{sheet_result}
       </div>"""
-        work_html = _work_block(state, file, profile_name, directory)
+        work_html, load_preview = _work_block(state, file, profile_name, directory)
+        # On a plain render (no compose this request) show the preview of the
+        # already-current docx; a compose sets work_extra itself, so don't override.
+        if not work_extra:
+            work_extra = load_preview
         dialogs_html = _dialogs(directory, profile_name, chosen_sheet, mismatch)
         page_script = f"""<script>
 // Changing the folder reloads the page, so the dialog has to be reopened --
@@ -1800,17 +2021,22 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
 const ITEMS = {items_now};
 let busy = false, timer = null;
 
-function showBusy(label) {{
+function showBusy(label, noTimer) {{
   if (busy) return;
   busy = true;
   document.getElementById('busy-what').textContent = label;
   document.getElementById('busy-count').textContent = ITEMS > 2000
     ? ITEMS + '{js_many}'
     : '';
-  const start = Date.now();
+  const timeEl = document.getElementById('busy-time');
   document.getElementById('busy').hidden = false;
+  // The native folder dialog blocks on the USER, not on work: a ticking counter
+  // would read as a hang, so we show a „pick a folder in the window" hint with no
+  // timer instead. Every other path is real work and keeps the elapsed counter.
+  if (noTimer) {{ timeEl.textContent = ''; return; }}
+  const start = Date.now();
   timer = setInterval(() => {{
-    document.getElementById('busy-time').textContent =
+    timeEl.textContent =
       Math.round((Date.now() - start) / 1000) + '{js_sec}';
   }}, 500);
 }}
@@ -1832,6 +2058,7 @@ document.addEventListener('submit', (e) => {{
   const g = e.submitter;
   const where = (g && g.getAttribute('formaction')) || '';
   if (where.endsWith('/open')) return;
+  if (where.endsWith('/pick-folder')) {{ showBusy('{browse_wait}', true); return; }}
   const name = (g && g.textContent.trim()) || '';
   showBusy(name ? name + '…' : '{working_label}');
 }}, true);
@@ -1857,7 +2084,7 @@ window.addEventListener('pageshow', (e) => {{
 
 // Every action reloads the whole page, and the browser resets the scroll to the
 // top -- so „Generate” (low on the page, especially when zoomed in) snapped the
-// view up and away from the result it had just produced (UAT #14). Save the
+// view up and away from the result it had just produced. Save the
 // position on the way out and restore it on the way back in. sessionStorage is
 // per-tab and cleared on close, so the first visit and a reopened tab both start
 // at the top; the restore runs during parse (not on a bfcache pageshow, which
@@ -1873,26 +2100,95 @@ window.addEventListener('beforeunload', () => {{
 
 const WATCHED = {chosen_sheet!r};
 let marker = {file_marker!r};
+// The Excel-lock state at render time. The heartbeat reports the live
+// state; a change either way means Excel was just opened or closed, so we reload
+// to recompute the „file is open in Excel" warning — which used to recompute only
+// on a full render and so stuck after a no-save close.
+let excelLock = {excel_open_js};
+// Consecutive failed heartbeats. The exe is a SERVER; closing its console
+// window kills it, but the browser tab lingers and the next click gave a raw
+// „page not found". After a couple of misses we show a clear „stopped" overlay
+// instead. On localhost a dead server means connection-refused (instant, reliable),
+// so a small threshold is safe; a live server always answers.
+let pingFails = 0;
 async function fileChanged() {{
   try {{
     // Only the bare file name — the working directory is server state now, read
     // from settings on the heartbeat side, never echoed through the page as a
-    // home-path JS const (UAT #12).
+    // home-path JS const.
     const resp = await fetch('/heartbeat?file=' + encodeURIComponent(WATCHED));
+    if (!resp.ok) throw new Error('heartbeat status ' + resp.status);
     const lines = (await resp.text()).split('\\n');
+    // A stranger may hold this port: after our server stopped, a foreign program
+    // can take the freed port before we re-bind it. Only OUR heartbeat (first line
+    // == the mark) counts as alive; a foreign 2xx must NOT clear the overlay, or
+    // the tab would silently post its next action to someone else. This port is now
+    // permanently not ours, so show the terminal „reopen" overlay instead of the
+    // transient „stopped" one, and stop treating misses as a pending return.
+    if ((lines[0] || '').trim() !== 'bibliograf-heartbeat') {{
+      const orphan = document.getElementById('orphan');
+      if (orphan) orphan.hidden = false;
+      const dead0 = document.getElementById('dead');
+      if (dead0) dead0.hidden = true;
+      return;
+    }}
+    // The server answered AND it is ours: it is alive, so clear any overlay and
+    // reset the miss counter.
+    pingFails = 0;
+    const dead = document.getElementById('dead');
+    if (dead) dead.hidden = true;
+    const orphan = document.getElementById('orphan');
+    if (orphan) orphan.hidden = true;
+    // The 5th heartbeat line carries the version of a newer release to surface, or
+    // is empty. The „newer version" note's markup is already on the page (hidden);
+    // reveal it IN PLACE the first time a version arrives -- no reload, so it simply
+    // appears (~5s after start, once the background check has answered) without
+    // disturbing anything. Runs before the busy/lock early-returns so it is not
+    // blocked by an in-progress action. Fires once: guarded on the note still hidden.
+    const newer = (lines[4] || '').trim();
+    const note = document.getElementById('update-note');
+    // `dataset.dismissed` guards the window between a „×" click and the server
+    // persisting the dismissal: without it, a heartbeat landing before the POST
+    // lands (or a POST that fails on localhost) would re-reveal the just-dismissed
+    // version every 5s. A LATER version (newer !== dismissed) still surfaces.
+    if (note && newer && note.hidden && note.dataset.dismissed !== newer) {{
+      const vspan = document.getElementById('update-version');
+      if (vspan) vspan.textContent = newer;
+      note.dataset.version = newer;
+      note.hidden = false;
+    }}
     const fresh = (lines[1] || '').trim();
+    const lock = (lines[3] || '').trim() === 'lock';
     // We do not reload while the server is busy or when this tab triggered the
     // work: that is a change from us, not someone else editing in Excel. Without
     // this, a reload mid-save killed our own request.
     if ((lines[2] || '').trim() === 'busy' || busy) {{
       if (fresh) marker = fresh;
+      excelLock = lock;
+      return;
+    }}
+    // The Excel lock appeared or cleared: reload so the „open in Excel" warning is
+    // recomputed. Handled before the content-marker check because closing
+    // Excel without saving changes the lock but not the file content.
+    if (lock !== excelLock) {{
+      excelLock = lock;
+      location.reload();
       return;
     }}
     if (fresh && marker && fresh !== marker) {{
       marker = fresh;
       location.reload();
     }}
-  }} catch (e) {{ /* server unreachable - do nothing */ }}
+  }} catch (e) {{
+    // Server unreachable — most likely the exe window was closed. After a
+    // couple of consecutive misses, show the „stopped" overlay so the next click is
+    // a clear message, not a raw browser error.
+    pingFails += 1;
+    if (pingFails >= 2) {{
+      const dead = document.getElementById('dead');
+      if (dead) dead.hidden = false;
+    }}
+  }}
 }}
 setInterval(fileChanged, 5000);
 window.addEventListener('focus', fileChanged);
@@ -1920,7 +2216,122 @@ if (toOpen) document.getElementById(toOpen)?.showModal();
   }} catch (e) {{ /* storage unavailable - still offer once */ }}
   dlg.showModal();
 }})();
+
+// The Settings modal's update-check toggle. A same-origin POST to the
+// CSRF-guarded /update-consent (choice=yes|no), then a reload so the page
+// reflects the new state (the inline consent line clears; on „yes" the server has
+// started the one-shot check). A fetch, NOT an onchange GET nav, keeps the write
+// on the CSRF-checked POST path -- a stray cross-origin tab cannot flip it.
+document.getElementById('update-toggle')?.addEventListener('change', function () {{
+  const choice = this.checked ? 'yes' : 'no';
+  fetch('/update-consent', {{
+    method: 'POST',
+    headers: {{'Content-Type': 'application/x-www-form-urlencoded'}},
+    body: 'choice=' + choice
+  }}).then(function () {{ location.reload(); }},
+       function () {{ location.reload(); }});
+}});
+
+// Dismissing the „newer version" note: remember THIS version server-side (so it
+// stays quiet for it across restarts, while a later release surfaces again) and
+// hide the note. POST /update-dismiss?version=X (CSRF-guarded, same-origin).
+document.getElementById('update-dismiss')?.addEventListener('click', function () {{
+  const n = document.getElementById('update-note');
+  const v = (n && n.dataset.version) || '';
+  if (v) fetch('/update-dismiss?version=' + encodeURIComponent(v),
+               {{method: 'POST'}});
+  // Remember the dismissal client-side too, so a failed/raced POST cannot make
+  // the heartbeat re-reveal this version this session (server persistence still
+  // handles it across restarts).
+  if (n) {{ n.dataset.dismissed = v; n.hidden = true; }}
+}});
 </script>"""
+        # The desktop-only „server stopped" overlay, full-screen and hidden
+        # until the heartbeat's `.catch` reveals it. Reuses the busy-overlay/busy-dialog
+        # chrome (no new CSS), so it is a centered card over a dimmed page — the same
+        # visual family as the working spinner.
+        down_overlay = (
+            '<div id="dead" class="busy-overlay" hidden>'
+            '<div class="busy-dialog">'
+            '<p><strong>' + t("html.down_title") + "</strong></p>"
+            "<p>" + t("html.down_body") + "</p>"
+            "</div></div>"
+            # A SEPARATE, terminal overlay for when a STRANGER answers on this tab's
+            # port after our server stopped (a foreign program took the freed port
+            # before we could re-bind it). Unlike „stopped", this tab will not heal
+            # here — the heartbeat would be talking to someone else — so it says
+            # „close this tab and reopen" instead of promising a return. Revealed by
+            # the heartbeat only on a 2xx whose first line is NOT our mark.
+            '<div id="orphan" class="busy-overlay" hidden>'
+            '<div class="busy-dialog">'
+            '<p><strong>' + t("html.orphan_title") + "</strong></p>"
+            "<p>" + t("html.orphan_body") + "</p>"
+            "</div></div>")
+        # The inline update-check consent line: a NON-blocking one-liner shown only
+        # while the choice is undecided (settings has no update_check key ->
+        # current_update_consent is None). It sits UNDER „how it works" (with the
+        # note) and shares the note's BAR shape: the same `.message` chrome (left
+        # accent + padding), only recoloured grey, so the two read as one „update"
+        # block rather than a grey strip stuck to the app. Led by a circled „?"
+        # badge -- the very `.step` circle the numbered steps use -- so it reads as
+        # an optional prompt in the app's own visual language. Two submit buttons in
+        # its OWN small form (outside the #steps form) POST choice=yes|no to
+        # /update-consent, which saves the choice, starts the check on „yes", and
+        # 303-redirects home -- so the line simply vanishes on the next render
+        # (consent is no longer None). A form POST is same-origin, so it clears the
+        # endpoint's CSRF guard with no JS. Read from the contextvar (never settings)
+        # so the render stays deterministic for the goldens; the harness pins it.
+        # Inline styles only (recolour + flex), so the shared STYLE (and thus the www
+        # page) is untouched -- no new CSS class. Matching .6rem margins let the two
+        # bars' margins collapse to one gap when both show (a joined block).
+        update_consent_line = ""
+        if current_update_consent.get() is None:
+            update_consent_line = (
+                '<form class="update-consent message" method="post" '
+                'action="/update-consent" '
+                'style="border-color:var(--gray200);background:var(--gray100);'
+                'margin:.6rem 0;display:flex;align-items:center;gap:.6rem;'
+                'flex-wrap:wrap;font-size:.86rem">'
+                # The „?" is a real focusable button (not a bare span), so the
+                # disclosure in its title/aria-label is reachable by keyboard and
+                # assistive tech, not only a mouse hover -- the network fact must not
+                # hide behind hover alone. type="button" so it never submits this
+                # form. Circle look via inline styles (mirrors span.step) so the
+                # shared STYLE stays untouched, like the rest of this line.
+                '<button type="button" title="'
+                + html.escape(t("html.update_ask_tip")) + '" aria-label="'
+                + html.escape(t("html.update_ask_tip")) + '" '
+                'style="flex:none;width:1.6rem;height:1.6rem;border-radius:50%;'
+                'background:var(--sgh);color:#fff;font-size:.85rem;display:flex;'
+                'align-items:center;justify-content:center;font-weight:600;'
+                'border:0;padding:0;cursor:help">?</button>'
+                "<span>" + t("html.update_ask") + "</span>"
+                '<button type="submit" class="edit quiet" name="choice" value="yes">'
+                + t("html.update_yes") + "</button>"
+                '<button type="submit" class="edit quiet" name="choice" value="no">'
+                + t("html.update_no") + "</button></form>")
+        # The „newer version available" note, sitting UNDER „how it works" (with the
+        # consent line). Rendered ALWAYS (hidden) as a fixed placeholder: the
+        # background check may not have answered by first paint, so the heartbeat
+        # reveals it in place (~5s later) once `_LATEST` is known -- `page_script`
+        # fills #update-version and #update-dismiss's version and unhides it when the
+        # heartbeat's 5th line carries a version. Because it does not vary with server
+        # state, it stays deterministic for the goldens without a contextvar. The
+        # dismiss „×" POSTs /update-dismiss?version=X (CSRF-guarded, same-origin) so
+        # the choice sticks per version. Nienachalna: a .message.warning tier, never
+        # a modal, never blocking.
+        update_note = (
+            '<p id="update-note" class="message warning" hidden '
+            'style="margin:.6rem 0">'
+            + t("html.update_available")
+            + ' (<span id="update-version"></span>) — '
+            + '<a id="update-link" href="' + GITHUB_RELEASES_PAGE + '" '
+            'target="_blank" rel="noopener noreferrer">'
+            + t("html.update_get") + "</a> "
+            + '<button type="button" id="update-dismiss" class="edit quiet icon" '
+            'title="' + html.escape(t("html.update_dismiss_aria")) + '" '
+            'aria-label="' + html.escape(t("html.update_dismiss_aria"))
+            + '">×</button></p>')
 
     page = f"""<!doctype html>
 <html lang="{current_lang.get()}"><head><meta charset="utf-8">
@@ -1934,7 +2345,7 @@ if (toOpen) document.getElementById(toOpen)?.showModal();
     <span class="version">{PAGE_VERSION}</span></h1>
 <p class="subtitle-line">{subtitle}</p>
 {hiw_block}
-{boot_block}
+{update_note}{update_consent_line}{boot_block}
 {form_open}
   <ol class="steps">
     {step_folder}<li>{_step_badge(n_style, "")}
@@ -1966,7 +2377,7 @@ if (toOpen) document.getElementById(toOpen)?.showModal();
   </ol>
   {hidden_dir}
   <div class="step-effect">{result_content}</div>
-  {work_html}
+  {work_html}{work_extra}
 </form>
 
 {dialogs_html}
@@ -1982,6 +2393,7 @@ if (toOpen) document.getElementById(toOpen)?.showModal();
     <p class="fineprint" id="busy-count"></p>
   </div>
 </div>
+{down_overlay}
 <p class="footer"><a
    href="https://www.linkedin.com/in/lukasz-witek/"
    target="_blank" rel="noopener noreferrer">{PROGRAM_NAME}</a>
@@ -2069,6 +2481,7 @@ class ActionResult:
     saved_name: str = ""                                 # composed
     skipped: int = 0                                     # composed
     not_saved: tuple = ()                                # composed: () | ('perm', msg) | ('generic',)
+    preview_html: str = ""                               # composed: the server-side listing preview (desktop, 0.52 F1)
 
 
 def _write_notes(file: Path, reading, prof: dict, profile_name: str) -> None:
@@ -2208,8 +2621,12 @@ def perform(action: str, directory: Path, sheet_name: str, profile_name: str,
 
     composed = sum(len(entries) for _, entries in listing)
     skipped = len(reading.records) - composed
+    # The on-page listing preview, rendered server-side below the finished-file card
+    # (0.52 F1) — the same preview the www build shows, from the same shared helper.
+    preview_html = _preview_block(listing, prof, composed)
     return ActionResult("composed", composed=composed, saved_name=saved.name,
-                        skipped=skipped, not_saved=not_saved)
+                        skipped=skipped, not_saved=not_saved,
+                        preview_html=preview_html)
 
 
 # ---------------------------------------------------------------------- server --
@@ -2259,7 +2676,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _redirect_home(self, dialog_: str = ""):
-        """303 to the BARE address. The whole point of UAT #12: the state
+        """303 to the BARE address. The whole point: the state
         (directory, sheet, profile) lives in settings now, not the URL, so the
         address bar shows a clean `localhost:.../` and the home path stops riding
         every screenshot, demo and recording.
@@ -2282,7 +2699,7 @@ class _Handler(BaseHTTPRequestHandler):
         profile the action produced, and the reloaded GET reads them back from
         settings and renders them. This replaces the former „build the state into
         the URL" redirect, whose `Location: /?directory=<home-path>` put the
-        home path in the address bar (UAT #12)."""
+        home path in the address bar."""
         settings.save(working_directory=str(directory), profile=profile_name,
                         sheet=sheet)
         self._redirect_home(dialog_)
@@ -2323,9 +2740,11 @@ class _Handler(BaseHTTPRequestHandler):
         tok = current_lang.set(settings.interface_language())
         stok = current_sheet_lang.set(settings.sheet_language())
         ltok = current_sheet_lang_linked.set(settings.sheet_language_linked())
+        utok = current_update_consent.set(settings.update_check())
         try:
             self._handle_get()
         finally:
+            current_update_consent.reset(utok)
             current_sheet_lang_linked.reset(ltok)
             current_sheet_lang.reset(stok)
             current_lang.reset(tok)
@@ -2339,20 +2758,48 @@ class _Handler(BaseHTTPRequestHandler):
             # on one file — we do not list the folder and certainly do not open
             # the sheet, because the heartbeat runs every few seconds. The
             # directory comes from server state (settings), not the URL: the page
-            # no longer ships the home path in a JS const to echo back here (UAT
-            # #12), it sends only the bare file name.
+            # no longer ships the home path in a JS const to echo back here,
+            # it sends only the bare file name.
             chosen = self._sheet_from(self._directory_from(""),
                                     query.get("file", ""))
             marker = ""
+            lock = False
             if chosen is not None:
                 try:
                     marker = str(int(chosen.stat().st_mtime_ns // 1_000_000))
                 except OSError:
                     marker = ""
+                # Excel's own lock file (~$<name>.xlsx) exists exactly while the sheet
+                # is open in Excel. The „file is open in Excel" warning was recomputed
+                # only on a full render, so closing Excel WITHOUT saving (no content
+                # change, no auto-reload) left the warning stuck. Report the
+                # lock here so the page can refresh the moment it appears or clears.
+                try:
+                    lock = (chosen.parent / f"~${chosen.name}").exists()
+                except OSError:
+                    lock = False
             # The third line tells the page a long action is in progress —
-            # otherwise it reloads during it and kills its own request.
+            # otherwise it reloads during it and kills its own request. The fourth is
+            # the Excel-lock state. The FIFTH is the version of a newer release to
+            # surface, or empty — the page reveals its „newer version" note in place
+            # when it arrives (the background check may not have answered by first
+            # paint). This is a FIXED 5-line contract read positionally by the
+            # heartbeat JS (lines[0..4]); appending a 6th line means updating that
+            # reader too, or it silently drops off the end. The notice is decided
+            # HERE (not in render, so the page markup stays deterministic for the
+            # goldens): reading settings is fine on this non-render path.
+            # Silenced ONLY on an explicit decline (update_check == "no"): turning
+            # the check off must stop the note too, not just future network calls,
+            # even if `_LATEST` is still set from a check earlier this session. An
+            # UNDECIDED user (update_check is None) is NOT silenced -- they took no
+            # action, so if a newer version is known it may still surface. (In
+            # practice None also means no check ran, so `_LATEST` is usually None
+            # anyway and nothing shows; the meaningful gate is the explicit "no".)
+            notice = _heartbeat_notice()
             self._send((HEARTBEAT_MARK + "\n" + marker + "\n"
-                          + ("busy" if IN_PROGRESS[0] else "")).encode("utf-8"),
+                          + ("busy" if IN_PROGRESS[0] else "")
+                          + "\n" + ("lock" if lock else "")
+                          + "\n" + notice).encode("utf-8"),
                          "text/plain; charset=utf-8")
             return
         directory = self._directory_from(query.get("directory", ""))
@@ -2363,7 +2810,7 @@ class _Handler(BaseHTTPRequestHandler):
         # --- state setters: save ONE dimension, then 303 to the bare address ---
         # The picker dropdowns, the folder browser and the „switch to result"
         # offers no longer navigate with the state spelled into the URL (which put
-        # the home path in the address bar -- UAT #12). Each sends a single setter
+        # the home path in the address bar). Each sends a single setter
         # param; we save it and redirect to `/`, where the GET below re-reads the
         # whole state from settings. This is the same „save, then redirect without
         # the param" shape the language switches already used, generalised. An
@@ -2437,7 +2884,7 @@ class _Handler(BaseHTTPRequestHandler):
                        "text/plain; charset=utf-8", 404)
             return
         # The open sheet comes from settings when the URL does not name one (the
-        # bare-address case, which is now every normal navigation -- UAT #12); an
+        # bare-address case, which is now every normal navigation); an
         # explicit `?sheet=` in a hand-typed or legacy link still wins.
         self._send(_page(directory, query.get("sheet") or settings.sheet(),
                              profile_name, dialog_=query.get("window", "")))
@@ -2561,7 +3008,7 @@ class _Handler(BaseHTTPRequestHandler):
         # reload reselects it in step 3, which recomputes as current-format (no
         # convert offer). This replaces the old "name it + offer a manual switch"
         # flow, which left the dropdown on the old file and kept showing the
-        # convert offer next to a "done" message -- contradictory (UAT #3/#4).
+        # convert offer next to a "done" message -- contradictory.
         self._redirect(directory, new_path.name, profile_name)
 
     def _relabel(self, directory: Path, sheet_name: str, target_lang: str,
@@ -2574,13 +3021,13 @@ class _Handler(BaseHTTPRequestHandler):
         that sentence rather than a blank error.
 
         On a CLEAN success we auto-switch to the result by redirecting to it,
-        exactly like `_convert` (UAT #3/#4): the reload reselects the new file in
+        exactly like `_convert`: the reload reselects the new file in
         step 3, the mismatch banner clears (the new file's headers now match the
         target), and that IS the confirmation. The user explicitly asked to
         translate, so working on the result is the expected outcome, not a silent
         surprise. Leaving the dropdown on the old file — with the amber banner
         still up and a success message stranded in section 5 — was the same
-        „did it even work?" trap the converter had (UAT #10).
+        „did it even work?" trap the converter had.
 
         The one case we DON'T redirect: when the core reports cells it could not
         recognize (fork C — a `typ`/`ze_zm` value in no shipped language). Then we
@@ -2590,7 +3037,7 @@ class _Handler(BaseHTTPRequestHandler):
         we refuse to cause). And when the target already exists we OFFER to switch
         to it (`OutputExistsError`) rather than dead-ending. Every non-redirect
         message renders by the sheet picker (content_for="sheet"), right where
-        „Translate" was clicked — not stranded in section 5 (UAT #10).
+        „Translate" was clicked — not stranded in section 5.
 
         The whole page and this message render in the global interface language
         (the request contextvar set at entry), like every other view — the UI no
@@ -2608,7 +3055,7 @@ class _Handler(BaseHTTPRequestHandler):
             result = relabel.relabel(source, target_lang)
         except relabel.OutputExistsError as exists:
             # The translation already exists — don't dead-end on „delete/rename".
-            # Offer to switch to it (UAT #10); a real re-translation still needs
+            # Offer to switch to it; a real re-translation still needs
             # the old file removed, which the offer's text says.
             self._send(_page(directory, sheet_name, profile_name,
                              _relabel_exists_offer(exists.path, target_lang),
@@ -2654,12 +3101,35 @@ class _Handler(BaseHTTPRequestHandler):
         tok = current_lang.set(settings.interface_language())
         stok = current_sheet_lang.set(settings.sheet_language())
         ltok = current_sheet_lang_linked.set(settings.sheet_language_linked())
+        utok = current_update_consent.set(settings.update_check())
         try:
             self._handle_post()
         finally:
+            current_update_consent.reset(utok)
             current_sheet_lang_linked.reset(ltok)
             current_sheet_lang.reset(stok)
             current_lang.reset(tok)
+
+    def _cross_origin(self) -> bool:
+        """True only on POSITIVE evidence that this POST came cross-origin from a
+        browser. `/pick-folder` raises a process-owned native window and steals the
+        foreground, so a stray or hostile tab must not be able to fire it with a
+        CORS-simple form POST. A same-origin request from our own page carries
+        `Sec-Fetch-Site: same-origin` (or `none` for a typed-in navigation), or an
+        Origin/Referer whose host matches our own `Host`. We reject ONLY on positive
+        cross-origin evidence, so a header-less local tool (curl) still works and no
+        legitimate in-page request is ever refused."""
+        sfs = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sfs:
+            return sfs not in ("same-origin", "none")
+        host = (self.headers.get("Host") or "").strip()
+        origin = self.headers.get("Origin")
+        if origin:
+            return origin.split("//", 1)[-1].strip("/") != host
+        referer = self.headers.get("Referer")
+        if referer and host:
+            return urlparse(referer).netloc != host
+        return False
 
     def _handle_post(self):
         _Handler.last_contact = time.time()
@@ -2668,7 +3138,7 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/set-folder":
             # The folder picker's „paste a path" field, now a POST so the path
-            # rides the body, not the address bar (UAT #12). Save it and reopen the
+            # rides the body, not the address bar. Save it and reopen the
             # picker; switching folders clears the sheet (a different folder holds
             # different files). `_directory_from` ignores a path that is not a
             # directory, leaving the current one — same as the former GET form.
@@ -2676,6 +3146,36 @@ class _Handler(BaseHTTPRequestHandler):
             self._directory_from(fields.get("directory", ""))
             settings.save(sheet="")
             self._redirect_home("folder")
+            return
+        if self.path == "/pick-folder":
+            # Native Windows „choose a folder" dialog, raised by the
+            # local exe. Desktop-only: the browser build never renders the button
+            # that posts here (no filesystem, no OS dialog). The chosen path rides
+            # back through server state, never the URL: we save it like
+            # any other folder switch and 303-redirect to the bare address.
+            #
+            # This is the ONE endpoint that raises a process-owned native window and
+            # steals foreground, so it gets a same-origin guard: a stray or hostile
+            # browser tab must not be able to pop it with a CORS-simple form POST.
+            if self._cross_origin():
+                self.send_error(403, "cross-origin request refused")
+                return
+            from . import native_dialog
+            fields = self._form_fields()
+            directory = self._directory_from(fields.get("directory", ""))
+            chosen = native_dialog.pick_folder(directory)
+            if chosen is not None and chosen != directory:
+                # A folder was chosen: land bare, the new path in step 1 is the feedback.
+                self._directory_from(str(chosen))
+                settings.save(sheet="")
+                self._redirect_home()
+            else:
+                # Cancel or dialog-unavailable: the folder is UNCHANGED (there is always
+                # a valid current one, shown in step 1 — NOT „no folder"). Land bare with
+                # a transient, truthful „folder unchanged" note that AUTO-DISMISSES after
+                # a few seconds so it informs without lingering (rendered + self-removed
+                # only on this state). The pencil stays the on-demand web-picker fallback.
+                self._redirect_home("pick-none")
             return
         if self.path == "/open":
             fields = self._form_fields()
@@ -2706,7 +3206,12 @@ class _Handler(BaseHTTPRequestHandler):
                                      + t("html.open_error",
                                          err=html.escape(str(err))) + "</div>"))
                 return
-            self._redirect(directory, sheet_name, profile_name)
+            # Opening a file/folder in the OS changes no page state, so we do NOT
+            # 303-redirect: a reload would drop the on-page preview (F1). A bare 204
+            # leaves the tab exactly as it is; the submit JS already skips the
+            # spinner for /open, so nothing is left hanging.
+            self.send_response(204)
+            self.end_headers()
             return
         if self.path in ("/new", "/new-folder"):
             fields = self._form_fields()
@@ -2734,6 +3239,47 @@ class _Handler(BaseHTTPRequestHandler):
             profile_name = fields.get("profile") or settings.default_profile()
             self._relabel(directory, fields.get("sheet", ""),
                           fields.get("language", ""), profile_name)
+            return
+        # --- update-check writes (the ONLY endpoints that change update state) ---
+        # Both are CSRF-guarded with the SAME positive-evidence check /pick-folder
+        # uses (`_cross_origin`): consent and dismiss touch a network-consent flag,
+        # so a stray or hostile tab must not be able to flip them with a CORS-simple
+        # POST (that would let a page force the update check -> reveal the user's IP
+        # to GitHub without their knowledge, breaking the consent promise). A
+        # same-origin request from our own page or JS passes; only positive
+        # cross-origin evidence is refused, so a header-less local tool still works.
+        update_path = urlparse(self.path).path
+        if update_path == "/update-consent":
+            # The inline consent line and the Settings toggle both land here. Save
+            # the yes/no choice and, on „yes", START the one-shot check right away so
+            # this very session benefits (the gate re-checks frozen+consent). Then
+            # 303 to the bare address: the inline line vanishes (consent decided) and
+            # the toggle reflects the new state on the next render.
+            if self._cross_origin():
+                self.send_error(403, "cross-origin request refused")
+                return
+            choice = self._form_fields().get("choice", "")
+            if choice in ("yes", "no"):
+                settings.save(update_check=choice)
+                if choice == "yes":
+                    _maybe_start_update_check()
+            self._redirect_home()
+            return
+        if update_path == "/update-dismiss":
+            # The „×" on the note. Remember the dismissed version (query param, as
+            # the page's fetch sends it) so it stays quiet for THAT version across
+            # restarts while a later release surfaces again. A validated version
+            # only (never arbitrary text). No page to render back: the JS already
+            # hid the note, so a bare 204 is enough.
+            if self._cross_origin():
+                self.send_error(403, "cross-origin request refused")
+                return
+            version = {k: v[0] for k, v in
+                       parse_qs(urlparse(self.path).query).items()}.get("version", "")
+            if _version_tuple(version) is not None:
+                settings.save(update_dismissed=version.lstrip("vV"))
+            self.send_response(204)
+            self.end_headers()
             return
         fields = self._form_fields()
         directory = self._directory_from(fields.get("directory", ""))
@@ -2768,8 +3314,14 @@ class _Handler(BaseHTTPRequestHandler):
             # home; content_for="" hands the fragment to step 4, which drops it
             # in favour of its own offer.
             content_for = ""
+        # The server-side listing preview below the finished-file card (0.52 F1):
+        # carried only by a successful compose, placed after the work block. Every
+        # other action leaves it "" and browser_page never passes it, so it stays a
+        # desktop-compose-only region (no dualism).
+        work_extra = (result.preview_html
+                      if result is not None and result.kind == "composed" else "")
         self._send(_page(directory, sheet_name, profile_name, content,
-                             content_for=content_for))
+                             content_for=content_for, work_extra=work_extra))
 
     def _upload(self):
         length = int(self.headers.get("Content-Length") or 0)
@@ -2841,6 +3393,151 @@ def file_required_attr() -> str:
     return (' required oninvalid="this.setCustomValidity(\''
             + t("html.file_required_msg")
             + '\')" oninput="this.setCustomValidity(\'\')"')
+
+# --- update check (frozen exe only, opt-in) ----------------------------------
+# The portable exe is a distributed artifact that ages: a user who downloaded it
+# months ago has no way to learn a newer release exists. So -- ONLY once the user
+# has consented (settings.update_check == "yes") and ONLY in the frozen exe -- one
+# quiet GET to GitHub's public releases API at startup lets the page hint that a
+# newer version is out. Everything network-touching lives behind the frozen+consent
+# gate (`_maybe_start_update_check`); the pieces below are the pure logic + the
+# thread, kept apart so the comparator is unit-testable without a socket.
+#
+# The endpoint is the documented api.github.com releases/latest (JSON `tag_name`),
+# rate-limited 60/h/IP -- once per launch is well within it, and a 403 rate-limit
+# is just another silent failure. A static User-Agent WITHOUT the version keeps the
+# request minimal (no data the bare GET does not already carry); HTTPS only, cert
+# verification never disabled. The whole thing is best-effort: any failure -- no
+# network, timeout, rate-limit, malformed JSON -- leaves `_LATEST` None and the page
+# says nothing, keeping the "nothing leaves your computer" promise intact for
+# everyone who has not opted in, and silent for those who have when GitHub is away.
+GITHUB_LATEST_URL = "https://api.github.com/repos/witekin/bibliograf/releases/latest"
+# The human releases page the „newer version" note links to (NOT the API endpoint):
+# a plain https link the user clicks, opened in a new tab. Same host family as the
+# footer's github.com link, so it needs no CSP change (desktop has none anyway).
+GITHUB_RELEASES_PAGE = "https://github.com/witekin/bibliograf/releases/latest"
+
+# The latest release tag the background check found (bare, e.g. "0.52"), or None
+# until a successful check sets it. Read by the heartbeat to decide line 5; never
+# read by render (the page markup is a fixed hidden placeholder the heartbeat JS
+# reveals), so it cannot make a render non-deterministic for the goldens.
+_LATEST: str | None = None
+
+
+def _version_tuple(text: str) -> tuple[int, ...] | None:
+    """A version string -> a tuple of its integer parts, or None if it is not a
+    plain dotted-integer version.
+
+    Accepts an optional leading „v" (GitHub tags carry it: „v0.52"). Every part
+    must be all-digits; anything else (a pre-release suffix, a stray word, empty)
+    yields None so the caller stays silent rather than guessing. Kept dead simple
+    on purpose -- our own tags are `v\\d+\\.\\d{2}` (see the 2-digit-minor
+    convention), and a garbage tag must fail closed, not raise."""
+    text = (text or "").strip()
+    if text[:1] in ("v", "V"):
+        text = text[1:]
+    if not text:
+        return None
+    parts = text.split(".")
+    out: list[int] = []
+    for part in parts:
+        if not part.isdigit():
+            return None
+        out.append(int(part))
+    return tuple(out)
+
+
+def _is_newer(latest: str, installed: str) -> bool:
+    """True iff `latest` is a strictly newer version than `installed`.
+
+    Both are parsed by `_version_tuple`; if either is not a clean dotted-integer
+    version the answer is False (fail closed -- we never nag on a tag we cannot
+    read). Tuples of different length compare after zero-padding the shorter, so
+    „0.52.1" > „0.52" and „0.52" == „0.52.0". The 2-digit-minor convention
+    (0.60, never 0.6) is what keeps this integer compare correct across a minor
+    rollover; a mis-spelled „0.6" would read as (0,6) and compare BELOW „0.51",
+    which is exactly the pitfall the convention avoids (see errata §6)."""
+    lv = _version_tuple(latest)
+    iv = _version_tuple(installed)
+    if lv is None or iv is None:
+        return False
+    width = max(len(lv), len(iv))
+    lv += (0,) * (width - len(lv))
+    iv += (0,) * (width - len(iv))
+    return lv > iv
+
+
+def _notice_to_show(latest: str | None, installed: str, dismissed: str) -> str:
+    """The version the „newer version available" note should carry, or "" for none.
+
+    Shown iff a newer release exists AND it is not the one the user already
+    dismissed: declining 0.55 keeps 0.55 quiet while a later 0.56 surfaces again.
+    Pure (no globals, no settings): the heartbeat feeds it `_LATEST`, PAGE_VERSION
+    and settings.update_dismissed(), and it is unit-tested directly."""
+    if not latest:
+        return ""
+    if not _is_newer(latest, installed):
+        return ""
+    if latest == dismissed:
+        return ""
+    return latest
+
+
+def _heartbeat_notice() -> str:
+    """The heartbeat's 5th line: the newer version to surface, or "".
+
+    Lives OFF the render path (it reads settings), so page markup stays
+    deterministic for the goldens. An explicit decline (update_check == "no")
+    silences the note even if `_LATEST` was set earlier this session; an UNDECIDED
+    user (None) is NOT silenced -- they took no action, so a known newer version
+    may still surface (in practice None also means no check ran, so `_LATEST` is
+    None anyway). This wrapper -- not just the pure `_notice_to_show` -- is what
+    freezes that deliberate „!= no" gate under test."""
+    if settings.update_check() == "no":
+        return ""
+    return _notice_to_show(_LATEST, PAGE_VERSION, settings.update_dismissed())
+
+
+def _check_update() -> None:                                # pragma: no cover
+    """Fetch the latest release tag from GitHub into `_LATEST`. Best-effort.
+
+    One HTTPS GET to the public releases API with a static, version-free
+    User-Agent, a short timeout, and default certificate verification (NEVER
+    disabled). Any failure -- no network, timeout, a 403 rate-limit, malformed
+    JSON, a missing tag_name -- is swallowed: `_LATEST` stays None and the page
+    says nothing. Runs on a daemon thread so it never delays startup or shutdown,
+    and only ever from `_maybe_start_update_check` (frozen + consent gated), so
+    dev-from-source never reaches it."""
+    global _LATEST
+    try:
+        request = urllib.request.Request(
+            GITHUB_LATEST_URL, headers={"User-Agent": "Bibliograf"})
+        with urllib.request.urlopen(request, timeout=4) as resp:
+            data = json.load(resp)
+        tag = (data.get("tag_name") or "").strip()
+        if tag and _version_tuple(tag) is not None:
+            _LATEST = tag.lstrip("vV")
+    except Exception:
+        pass          # fail = silence (offline, rate-limit, parse error, ...)
+
+
+def _maybe_start_update_check() -> None:
+    """Start the one-shot background update check IFF it is allowed right now.
+
+    The single gate for touching the network, shared by BOTH triggers -- `run()`
+    at startup and the /update-consent endpoint right after a „yes" -- so the two
+    conditions live in exactly one place: it must be the FROZEN exe (the aging
+    distributed artifact) AND the user must have consented
+    (settings.update_check == "yes"). Dev-from-source fails the frozen gate and so
+    never opens a socket, no matter the settings. Idempotent enough for our needs:
+    at most one check per launch from startup, plus one more the first time the
+    user opts in mid-session."""
+    if not getattr(sys, "frozen", False):
+        return
+    if settings.update_check() != "yes":
+        return
+    threading.Thread(target=_check_update, daemon=True).start()
+
 
 HEARTBEAT_MARK = "bibliograf-heartbeat"
 # How many long actions are in progress right now. A safe save swaps file names,
@@ -2991,16 +3688,26 @@ def run(port: int = 8765, directory: str | Path = ".",
 
     _Handler.directory = Path(directory).resolve()
     try:
-        # Bind. For port=0 (the exe) the OS assigns a free ephemeral port straight
-        # away — there is no fixed port to fall back FROM, so the candidate list is
-        # just [0]. For a fixed dev port, fall back to a nearby port if an
+        # Bind. For port=0 (the exe) prefer the port the PREVIOUS session bound
+        # (remembered in settings.json), so a browser tab left showing the „stopped"
+        # overlay after the last window was closed heals itself on restart: its
+        # heartbeat reconnects to the same origin and the overlay clears, rather than
+        # the tab being orphaned on a dead port while a new tab opens on a new one.
+        # An ephemeral 0 stays as the fallback, so nothing changes when that port is
+        # gone (a foreign program took it) or on the very first launch (none
+        # remembered) — the old tab simply does not heal that once, which is the same
+        # outcome as before. For a fixed dev port, fall back to a nearby port if an
         # UNRELATED program holds it (DD4 auto-fallback: a turnkey user will not
         # read a console and retype a port); `_Server` has allow_reuse_address=False
         # so an occupied port raises reliably, and the final candidate 0 always
         # yields something.
         server: _Server | None = None
         last_err: OSError | None = None
-        candidates = [0] if port == 0 else [port, *(port + i for i in range(1, 20)), 0]
+        if port == 0:
+            remembered = settings.port()
+            candidates = [remembered, 0] if remembered else [0]
+        else:
+            candidates = [port, *(port + i for i in range(1, 20)), 0]
         for candidate in candidates:
             try:
                 server = _Server(("127.0.0.1", candidate), _Handler)
@@ -3042,6 +3749,11 @@ def run(port: int = 8765, directory: str | Path = ".",
         settings.save(working_directory=str(_Handler.directory), port=chosen)
         print(t("html.log_running", "pl", prog=PROGRAM_NAME, url=address))
         print(t("html.log_folder", "pl", dir=_Handler.directory))
+        # The two windows (this console + the browser tab) confuse non-technical
+        # users, who close the console thinking the app is the tab — which stops the
+        # server and turns the still-open page into a dead end. Say so up
+        # front; the page also shows a „stopped" overlay if it happens anyway.
+        print(t("html.log_keep_open", "pl"))
         print(t("html.log_stop_hint", "pl"))
         if open_browser and not webbrowser.open(address):
             # No default browser, or it failed to launch (F8): the server is up,
@@ -3049,6 +3761,11 @@ def run(port: int = 8765, directory: str | Path = ".",
             print(t("html.log_running", "pl", prog=PROGRAM_NAME, url=address))
         _Handler.last_contact = time.time()
         threading.Thread(target=_idle_watchdog, args=(server,), daemon=True).start()
+        # One quiet update check per launch, gated on frozen+consent inside the
+        # helper (dev-from-source never opens a socket). Started AFTER the server is
+        # up so a slow GitHub never delays the page; the result lands in `_LATEST`
+        # and the heartbeat surfaces it when ready.
+        _maybe_start_update_check()
         try:
             server.serve_forever()
         except KeyboardInterrupt:

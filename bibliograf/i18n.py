@@ -64,6 +64,20 @@ current_sheet_lang: contextvars.ContextVar[str] = contextvars.ContextVar(
 current_sheet_lang_linked: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "current_sheet_lang_linked", default=True)
 
+# The update-check CONSENT tri-state for the desktop render, threaded exactly like
+# the language contextvars so render never reads settings (which is what keeps the
+# render deterministic for the goldens -- a raw settings.read() in render would
+# make the page depend on the environment, and the render-golden self-check
+# (`_masked_pair`) would NOT catch it). `None` = not asked yet -> the desktop page
+# shows the inline consent line; `"yes"`/`"no"` = decided -> the Settings modal's
+# update toggle reflects it and the inline line is gone. Set from
+# settings.update_check() at the top of a request and reset at the bottom; the
+# render-golden harness stubs it directly, like current_sheet_lang. Read ONLY in
+# the desktop branch of the render -- the browser build leaves those slots empty --
+# so its value never reaches the www page.
+current_update_consent: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "current_update_consent", default=None)
+
 
 def lang_dir() -> Path:
     """The `lang/` directory next to the program -- mirror of `profile.profiles_dir`.

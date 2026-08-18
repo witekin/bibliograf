@@ -22,8 +22,8 @@ jobs:
   build-windows-exe:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install pinned build deps
@@ -33,7 +33,7 @@ jobs:
       - name: Smoke test (the frozen exe composes a real .docx)
         shell: bash
         run: ./build/exe/bibliograf.exe --selftest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: bibliograf-exe
           path: build/exe/bibliograf.exe
@@ -43,11 +43,11 @@ jobs:
     needs: build-windows-exe
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: bibliograf-exe
           path: dist
@@ -63,12 +63,16 @@ jobs:
           } > dist/SOURCE.txt
       - name: Assert the GPL LICENSE is present before publishing
         run: test -s LICENSE
+      - name: Name the download with the version (Bibliograf-<version>.exe)
+        run: |
+          ver="${GITHUB_REF_NAME#v}"        # tag v0.51 -> 0.51 (tag == v{__version__})
+          mv dist/bibliograf.exe "dist/Bibliograf-${ver}.exe"
       - name: Publish the Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           fail_on_unmatched_files: true
           files: |
-            dist/bibliograf.exe
+            dist/Bibliograf-*.exe
             dist/THIRD-PARTY-NOTICES.txt
             dist/SOURCE.txt
             LICENSE

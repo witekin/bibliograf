@@ -22,9 +22,9 @@ Pure data: string constants, no imports, no logic. Safe to import from a build
 script without pulling in the engine.
 """
 
-MARK = """<svg class="logo" viewBox="8.6 4 299.3 272" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="scale(0.86,1)"><defs> <clipPath id="right"><rect x="245" y="0" width="200" height="295"/></clipPath> <clipPath id="right-c"><rect x="240" y="0" width="200" height="295"/></clipPath> </defs> <path fill="currentColor" fill-rule="evenodd" clip-path="url(#right)" d="M76.8 10.7 L74.8 11.7 L72.5 14.2 L72.5 38.6 L73.7 41.2 L77.1 43.5 L253.7 43.5 L255.1 44.5 L258.8 44.5 L260.1 45.5 L262.0 45.6 L269.2 49.7 L274.3 54.8 L274.7 56.1 L276.3 57.9 L278.4 62.0 L278.5 64.9 L279.5 66.4 L279.4 68.1 L277.1 71.4 L274.8 72.5 L269.2 72.5 L267.6 73.5 L259.3 73.5 L257.6 72.5 L80.2 72.5 L77.9 73.7 L74.7 76.8 L73.5 79.3 L73.5 93.8 L74.7 96.2 L78.0 99.4 L80.9 99.5 L82.0 100.4 L83.1 99.5 L84.7 99.5 L86.4 100.5 L87.9 100.5 L89.4 99.5 L100.7 99.5 L102.4 100.5 L104.4 99.5 L134.6 99.5 L136.4 100.5 L270.6 100.5 L272.2 99.5 L276.7 99.5 L278.5 101.1 L278.5 106.7 L275.4 114.1 L269.1 120.3 L263.6 123.0 L267.3 124.5 L269.2 123.5 L273.6 123.5 L275.2 124.5 L279.6 124.5 L281.9 122.6 L290.1 118.3 L292.9 115.7 L294.2 115.3 L300.3 109.2 L302.7 104.9 L304.4 103.1 L305.5 100.9 L305.6 99.0 L307.4 96.0 L307.5 94.1 L309.5 89.8 L309.5 85.1 L310.5 83.7 L310.5 73.3 L309.5 71.8 L309.5 66.3 L308.5 64.9 L308.5 62.1 L307.6 61.0 L306.4 56.0 L301.4 45.9 L299.7 44.1 L297.3 39.8 L292.7 35.1 L292.3 33.8 L283.2 25.7 L275.9 21.3 L274.1 19.6 L268.0 16.6 L266.0 16.4 L263.0 14.6 L261.1 14.5 L256.8 12.5 L253.2 12.5 L251.7 11.5 L246.2 11.5 L244.6 10.5 L237.3 10.5 L235.6 11.5 L193.4 11.5 L191.6 10.5 Z M102.8 175.7 L100.9 176.7 L98.7 178.8 L97.5 181.1 L97.5 195.6 L99.8 199.3 L104.3 201.5 L293.6 201.5 L295.0 200.6 L297.2 200.3 L301.3 196.1 L303.5 191.7 L303.5 186.2 L301.3 180.9 L298.1 177.7 L292.7 175.5 Z M103.8 224.7 L101.8 225.7 L97.5 230.4 L97.5 244.9 L98.7 247.1 L100.8 249.3 L103.3 250.5 L250.6 250.5 L255.2 248.3 L259.5 242.7 L259.5 233.3 L258.4 230.9 L254.1 226.7 L248.7 224.5 Z M101.8 124.7 L98.7 127.9 L97.5 130.2 L97.5 143.7 L98.7 146.1 L101.8 149.3 L104.0 149.6 L105.3 150.5 L123.6 150.5 L125.4 149.5 L164.6 149.5 L166.4 150.5 L218.7 150.5 L220.1 149.5 L223.0 149.4 L224.9 147.7 L226.2 147.3 L228.4 145.1 L230.5 139.7 L230.5 134.3 L229.5 132.9 L229.4 130.9 L226.2 126.7 L222.7 124.5 Z"/> <rect x="73" y="11" width="179" height="33" rx="16.5" fill="currentColor"/> <rect x="73" y="73" width="179" height="27" rx="13.5" fill="currentColor"/> <rect x="98" y="125" width="133" height="26" rx="13" fill="currentColor"/> <rect x="98" y="176" width="206" height="26" rx="13" fill="currentColor"/> <rect x="98" y="225" width="162" height="26" rx="13" fill="currentColor"/> <rect x="18" y="12" width="37" height="256" rx="18.5" fill="currentColor"/> <path fill="currentColor" fill-rule="evenodd" clip-path="url(#right-c)" d="M263.8 123.7 L262.7 124.5 L255.3 124.5 L253.8 125.5 L248.2 125.5 L245.7 127.8 L244.5 130.4 L244.5 142.7 L245.4 144.0 L245.7 146.2 L249.3 148.5 L279.8 148.5 L281.2 149.5 L284.7 149.5 L286.1 150.5 L289.0 150.6 L299.1 155.6 L300.9 157.3 L305.2 159.7 L313.3 167.9 L319.4 177.9 L319.6 180.0 L322.5 186.1 L322.5 189.8 L323.5 191.4 L323.5 203.6 L322.5 205.2 L322.5 208.8 L321.6 210.0 L320.4 215.1 L316.4 223.1 L313.7 225.9 L313.3 227.2 L307.2 233.3 L302.9 235.7 L301.1 237.4 L288.9 242.5 L286.1 242.5 L284.7 243.5 L280.2 243.5 L278.7 244.5 L273.0 244.6 L270.7 246.9 L269.5 249.1 L269.5 266.6 L270.0 267.4 L283.7 267.5 L285.2 266.5 L290.8 266.5 L292.1 265.5 L295.8 265.5 L297.1 264.5 L300.0 264.4 L301.1 263.5 L303.9 263.5 L321.1 255.4 L323.9 252.7 L325.2 252.3 L336.3 241.1 L336.7 239.9 L339.3 237.1 L340.6 233.9 L342.3 232.1 L345.4 226.1 L347.6 218.0 L348.5 216.9 L348.5 213.2 L349.5 211.9 L349.5 208.2 L350.5 206.6 L350.5 190.3 L349.5 188.8 L349.5 184.2 L348.5 182.9 L348.4 180.0 L347.5 178.9 L347.5 176.1 L341.4 162.9 L339.7 161.1 L335.3 153.8 L325.2 143.7 L323.9 143.3 L320.2 139.7 L318.9 139.3 L317.1 137.7 L313.9 136.4 L312.1 134.7 L306.0 131.6 L304.0 131.4 L301.0 129.6 L299.1 129.5 L291.9 126.5 L289.1 126.5 L287.7 125.5 L283.2 125.5 L281.7 124.5 L275.2 124.5 L273.7 123.5 L269.2 123.5 L267.6 124.5 L265.8 123.5 Z M27.8 11.7 L22.8 13.7 L19.7 16.9 L17.5 21.4 L17.5 257.7 L18.4 259.0 L18.7 261.2 L22.9 265.3 L27.1 267.5 L52.7 267.5 L54.5 265.6 L54.5 13.3 L52.6 11.5 Z"/></g></svg>"""
+MARK = """<svg class="logo" viewBox="0 0 2000 1825" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="currentColor" d="M1378.5 53.5C1414.11 59.2422 1428.49 66.366 1467.06 79.7217C1498.28 90.508 1544.16 119.944 1568.62 144.268C1585.61 160.542 1602.44 177.887 1618.07 195.45C1658.41 240.831 1683.59 292.768 1703.68 349.614C1720.6 397.54 1723 436 1725 498.5C1710 596.5 1716.21 577.464 1707.01 617.229C1700.46 645.598 1685.55 675.523 1669.31 699.861C1654.59 724.144 1631.88 748.164 1608.44 764.288C1590.87 777.043 1562.74 788.331 1549.71 805.404C1542.48 805.846 1531.69 805.533 1524.18 805.558L1480.79 805.571C1462 805.404 1459.35 806.721 1457.5 805.571C1473.52 790.833 1490.82 776.57 1504.5 759.579C1510.59 752.11 1516.98 745.923 1522.66 738.076C1528.22 730.361 1534.35 723.117 1538 715C1548.64 691.353 1549.71 679.5 1540.87 656L1535.5 648L1527 644.78H1509H1497.74C1248.28 644.783 1033.65 641.558 731.702 641.527L522.398 641.574C494.867 641.589 449.395 643.945 423.727 639.419C377.435 631.258 352.249 567.422 365.263 525.189C388.488 449.809 441.489 461.05 505.125 461.053L628.585 461.055L1002.77 461.071L1212.86 461.067L1275.65 461.026C1345.64 461.009 1411.45 464.374 1480.15 464.35H1493.5C1513.83 464.629 1518.5 464.35 1534.94 450.301C1542.71 437.824 1548.64 431.644 1548.8 417.061C1548.8 404.5 1546.52 399.276 1540.87 384.573C1530.15 356.692 1509.89 323.51 1486.95 304.092C1474.3 293.377 1459.5 271 1432.6 269.5L1409 267.51H1399.5H1360.5H1287.5C1245 267.51 1287.57 267.541 1245 267.51L1139.14 267.451L801.841 267.458L559.001 267.467L490.258 267.498C475.088 267.494 458.242 268.31 442.987 265.817C407.273 259.981 383.072 233.759 369.812 200.457C345.902 140.406 378.505 54.6079 448.645 47.2165C466.782 45.3053 492.7 46.7444 511.902 46.7424L628.517 46.7488L992.598 46.7924L1209.91 46.7906L1270.87 46.7268C1306.17 46.7891 1343.55 47.8641 1378.5 53.5Z"/><path fill="currentColor" d="M142.3 54.0308C199.121 45.7984 248.054 98.6086 256.105 150.829C259.681 174.016 258.661 197.564 258.663 220.963L258.669 321.428L258.675 697.624L258.656 1337.11L258.666 1540.86C258.695 1576.6 259.275 1613.61 258.182 1649.21C257.487 1671.79 248.269 1699.42 235.161 1717.82C216.953 1743.4 195.705 1757.6 164.956 1763.22C102.749 1770.83 55.1493 1719.42 47.5986 1661.05C44.7578 1639.09 45.9569 1613.67 45.9555 1591.38L45.9501 1472.18L45.947 1056.69L45.9656 455.135L45.9379 266.272C45.9086 237.741 44.4229 192.257 46.55 165.803C48.3413 140.341 57.3538 115.917 72.5311 95.3942C90.3907 71.7014 113.057 58.174 142.3 54.0308Z"/><path fill="currentColor" d="M1549.71 805.404L1553 801.5C1553 801.5 1548.13 807.207 1569.81 811.854C1591.5 816.5 1744.16 851 1812.86 935.427C1847.54 978.041 1882.08 1015.63 1905.7 1066.09C1918.21 1092.79 1929 1123.32 1939.16 1151.08C1963.39 1217.43 1961.11 1296.89 1951.43 1364.27C1945.52 1404.33 1942.55 1446.05 1927.18 1483.92C1911.02 1523.71 1892.08 1560.95 1865.92 1595.17C1849.39 1614.98 1833.14 1634 1816.09 1653.23C1786.85 1686.21 1733.68 1716.7 1691.56 1732.12C1644.38 1748.83 1544.63 1776.99 1494.1 1759.17C1486.99 1744.18 1492.47 1657.52 1492.25 1635.99C1492.19 1629.79 1506.69 1613.18 1511.47 1607.75C1540.7 1606.68 1574.1 1603.77 1601.68 1593.37C1632.87 1581.66 1661.3 1566.14 1687.48 1546.05C1731.63 1512.18 1764.21 1463.5 1783.26 1410.95C1791.62 1387.87 1800 1358.96 1801.1 1334.25C1802.33 1308.11 1801.71 1280.97 1801.53 1254.72C1801.32 1231.17 1786.89 1179.45 1775.96 1158.43C1765.22 1137.73 1753.36 1112.28 1740.72 1093.03C1734.57 1083.64 1721.21 1070.29 1714.04 1060.93C1709.56 1055.09 1699.89 1044.41 1694.7 1039.45C1685.35 1030.51 1669.94 1019.09 1658.85 1012.11C1641.38 1001.13 1623.03 989.67 1604.22 981.155C1587.72 973.688 1568.3 969.819 1550.54 965.679C1550.54 965.679 1381 967 1368.5 965C1356 963 1351.5 955.5 1351.5 955.5C1347.35 945 1347.61 937 1347.61 926.699C1347.75 905.091 1347.36 882.785 1347.35 861.151C1347.34 836.342 1340.13 818.123 1369.06 811.812C1398 805.5 1417 805.5 1417 805.5C1417 805.5 1502.5 805.404 1549.71 805.404Z"/><path fill="currentColor" d="M1589.5 1149.32C1592.57 1149.29 1599.71 1149.42 1606 1149.32C1622.23 1149.06 1644.1 1150.28 1659.76 1165.61C1678.79 1184.09 1689.52 1209.49 1689.51 1236.02C1689.6 1275.35 1665.32 1315.9 1624.28 1322.29C1615.44 1323.67 1602.87 1323.14 1593.74 1323.15L1546.34 1323.16L1386.34 1323.14L845.215 1323.13L661.965 1323.18L608.407 1323.17C596.382 1323.17 583.145 1323.73 571.426 1322.11C524.484 1315.66 499.987 1264.47 506.942 1221.07C512.742 1184.88 538.347 1151.75 576.807 1149.67C595.031 1148.69 613.612 1149.24 631.735 1149.25L735.368 1149.32H1142.33L1277.48 1149.31C1299.79 1149.31 1322.3 1149.41 1344.63 1149.22C1425.69 1148.71 1502.5 1150.09 1589.5 1149.32Z"/><path fill="currentColor" d="M1407.71 1493.79C1430.93 1515.23 1436.11 1532.44 1436.59 1563.66C1436.99 1590.52 1428.38 1610.8 1410.06 1630.46C1402.91 1638.27 1382.77 1649.08 1372.77 1649.66C1347.78 1651.09 1319.43 1650.44 1294.23 1650.42L1134.4 1650.41L592.285 1650.43C563.672 1650.63 544.959 1646.36 525.98 1622.99C510.025 1603.34 503.682 1577.24 506.357 1552.31C510.391 1514.75 537.884 1478.65 577.82 1476.99C596.27 1476.18 614.979 1476.56 633.525 1476.57L737.829 1476.64L1144.92 1476.65L1278.42 1476.64C1300.53 1476.64 1322.9 1476.74 1345.02 1476.54C1368.41 1476.34 1388.54 1476.08 1407.71 1493.79Z"/><path fill="currentColor" d="M575.77 808.859C582.945 808.086 600.177 808.499 607.776 808.513L666.605 808.588L864.074 808.578L1090.63 808.528L1161.35 808.518C1172.2 808.52 1192.7 807.446 1202.72 809.064C1292.35 823.523 1292.86 968.871 1200.42 982.102C1157.57 983.703 1106.32 982.346 1062.89 982.346L797.887 982.375L645.549 982.385C621.846 982.375 595.941 982.854 572.263 981.78C559.787 980.198 547.701 974.462 538.139 966.931C483.064 923.554 500.389 816.947 575.77 808.859Z"/></svg>"""
 
-MARK_COLOR = """<svg viewBox="8.6 4 299.3 272" xmlns="http://www.w3.org/2000/svg"><g transform="scale(0.86,1)"><defs> <clipPath id="right"><rect x="245" y="0" width="200" height="295"/></clipPath> <clipPath id="right-c"><rect x="240" y="0" width="200" height="295"/></clipPath> </defs> <path fill="#007481" fill-rule="evenodd" clip-path="url(#right)" d="M76.8 10.7 L74.8 11.7 L72.5 14.2 L72.5 38.6 L73.7 41.2 L77.1 43.5 L253.7 43.5 L255.1 44.5 L258.8 44.5 L260.1 45.5 L262.0 45.6 L269.2 49.7 L274.3 54.8 L274.7 56.1 L276.3 57.9 L278.4 62.0 L278.5 64.9 L279.5 66.4 L279.4 68.1 L277.1 71.4 L274.8 72.5 L269.2 72.5 L267.6 73.5 L259.3 73.5 L257.6 72.5 L80.2 72.5 L77.9 73.7 L74.7 76.8 L73.5 79.3 L73.5 93.8 L74.7 96.2 L78.0 99.4 L80.9 99.5 L82.0 100.4 L83.1 99.5 L84.7 99.5 L86.4 100.5 L87.9 100.5 L89.4 99.5 L100.7 99.5 L102.4 100.5 L104.4 99.5 L134.6 99.5 L136.4 100.5 L270.6 100.5 L272.2 99.5 L276.7 99.5 L278.5 101.1 L278.5 106.7 L275.4 114.1 L269.1 120.3 L263.6 123.0 L267.3 124.5 L269.2 123.5 L273.6 123.5 L275.2 124.5 L279.6 124.5 L281.9 122.6 L290.1 118.3 L292.9 115.7 L294.2 115.3 L300.3 109.2 L302.7 104.9 L304.4 103.1 L305.5 100.9 L305.6 99.0 L307.4 96.0 L307.5 94.1 L309.5 89.8 L309.5 85.1 L310.5 83.7 L310.5 73.3 L309.5 71.8 L309.5 66.3 L308.5 64.9 L308.5 62.1 L307.6 61.0 L306.4 56.0 L301.4 45.9 L299.7 44.1 L297.3 39.8 L292.7 35.1 L292.3 33.8 L283.2 25.7 L275.9 21.3 L274.1 19.6 L268.0 16.6 L266.0 16.4 L263.0 14.6 L261.1 14.5 L256.8 12.5 L253.2 12.5 L251.7 11.5 L246.2 11.5 L244.6 10.5 L237.3 10.5 L235.6 11.5 L193.4 11.5 L191.6 10.5 Z M102.8 175.7 L100.9 176.7 L98.7 178.8 L97.5 181.1 L97.5 195.6 L99.8 199.3 L104.3 201.5 L293.6 201.5 L295.0 200.6 L297.2 200.3 L301.3 196.1 L303.5 191.7 L303.5 186.2 L301.3 180.9 L298.1 177.7 L292.7 175.5 Z M103.8 224.7 L101.8 225.7 L97.5 230.4 L97.5 244.9 L98.7 247.1 L100.8 249.3 L103.3 250.5 L250.6 250.5 L255.2 248.3 L259.5 242.7 L259.5 233.3 L258.4 230.9 L254.1 226.7 L248.7 224.5 Z M101.8 124.7 L98.7 127.9 L97.5 130.2 L97.5 143.7 L98.7 146.1 L101.8 149.3 L104.0 149.6 L105.3 150.5 L123.6 150.5 L125.4 149.5 L164.6 149.5 L166.4 150.5 L218.7 150.5 L220.1 149.5 L223.0 149.4 L224.9 147.7 L226.2 147.3 L228.4 145.1 L230.5 139.7 L230.5 134.3 L229.5 132.9 L229.4 130.9 L226.2 126.7 L222.7 124.5 Z"/> <rect x="73" y="11" width="179" height="33" rx="16.5" fill="#007481"/> <rect x="73" y="73" width="179" height="27" rx="13.5" fill="#007481"/> <rect x="98" y="125" width="133" height="26" rx="13" fill="#007481"/> <rect x="98" y="176" width="206" height="26" rx="13" fill="#007481"/> <rect x="98" y="225" width="162" height="26" rx="13" fill="#007481"/> <rect x="18" y="12" width="37" height="256" rx="18.5" fill="#00404A"/> <path fill="#00404A" fill-rule="evenodd" clip-path="url(#right-c)" d="M263.8 123.7 L262.7 124.5 L255.3 124.5 L253.8 125.5 L248.2 125.5 L245.7 127.8 L244.5 130.4 L244.5 142.7 L245.4 144.0 L245.7 146.2 L249.3 148.5 L279.8 148.5 L281.2 149.5 L284.7 149.5 L286.1 150.5 L289.0 150.6 L299.1 155.6 L300.9 157.3 L305.2 159.7 L313.3 167.9 L319.4 177.9 L319.6 180.0 L322.5 186.1 L322.5 189.8 L323.5 191.4 L323.5 203.6 L322.5 205.2 L322.5 208.8 L321.6 210.0 L320.4 215.1 L316.4 223.1 L313.7 225.9 L313.3 227.2 L307.2 233.3 L302.9 235.7 L301.1 237.4 L288.9 242.5 L286.1 242.5 L284.7 243.5 L280.2 243.5 L278.7 244.5 L273.0 244.6 L270.7 246.9 L269.5 249.1 L269.5 266.6 L270.0 267.4 L283.7 267.5 L285.2 266.5 L290.8 266.5 L292.1 265.5 L295.8 265.5 L297.1 264.5 L300.0 264.4 L301.1 263.5 L303.9 263.5 L321.1 255.4 L323.9 252.7 L325.2 252.3 L336.3 241.1 L336.7 239.9 L339.3 237.1 L340.6 233.9 L342.3 232.1 L345.4 226.1 L347.6 218.0 L348.5 216.9 L348.5 213.2 L349.5 211.9 L349.5 208.2 L350.5 206.6 L350.5 190.3 L349.5 188.8 L349.5 184.2 L348.5 182.9 L348.4 180.0 L347.5 178.9 L347.5 176.1 L341.4 162.9 L339.7 161.1 L335.3 153.8 L325.2 143.7 L323.9 143.3 L320.2 139.7 L318.9 139.3 L317.1 137.7 L313.9 136.4 L312.1 134.7 L306.0 131.6 L304.0 131.4 L301.0 129.6 L299.1 129.5 L291.9 126.5 L289.1 126.5 L287.7 125.5 L283.2 125.5 L281.7 124.5 L275.2 124.5 L273.7 123.5 L269.2 123.5 L267.6 124.5 L265.8 123.5 Z M27.8 11.7 L22.8 13.7 L19.7 16.9 L17.5 21.4 L17.5 257.7 L18.4 259.0 L18.7 261.2 L22.9 265.3 L27.1 267.5 L52.7 267.5 L54.5 265.6 L54.5 13.3 L52.6 11.5 Z"/></g></svg>"""
+MARK_COLOR = """<svg viewBox="0 0 2000 1825" xmlns="http://www.w3.org/2000/svg"><path fill="#007481" d="M1378.5 53.5C1414.11 59.2422 1428.49 66.366 1467.06 79.7217C1498.28 90.508 1544.16 119.944 1568.62 144.268C1585.61 160.542 1602.44 177.887 1618.07 195.45C1658.41 240.831 1683.59 292.768 1703.68 349.614C1720.6 397.54 1723 436 1725 498.5C1710 596.5 1716.21 577.464 1707.01 617.229C1700.46 645.598 1685.55 675.523 1669.31 699.861C1654.59 724.144 1631.88 748.164 1608.44 764.288C1590.87 777.043 1562.74 788.331 1549.71 805.404C1542.48 805.846 1531.69 805.533 1524.18 805.558L1480.79 805.571C1462 805.404 1459.35 806.721 1457.5 805.571C1473.52 790.833 1490.82 776.57 1504.5 759.579C1510.59 752.11 1516.98 745.923 1522.66 738.076C1528.22 730.361 1534.35 723.117 1538 715C1548.64 691.353 1549.71 679.5 1540.87 656L1535.5 648L1527 644.78H1509H1497.74C1248.28 644.783 1033.65 641.558 731.702 641.527L522.398 641.574C494.867 641.589 449.395 643.945 423.727 639.419C377.435 631.258 352.249 567.422 365.263 525.189C388.488 449.809 441.489 461.05 505.125 461.053L628.585 461.055L1002.77 461.071L1212.86 461.067L1275.65 461.026C1345.64 461.009 1411.45 464.374 1480.15 464.35H1493.5C1513.83 464.629 1518.5 464.35 1534.94 450.301C1542.71 437.824 1548.64 431.644 1548.8 417.061C1548.8 404.5 1546.52 399.276 1540.87 384.573C1530.15 356.692 1509.89 323.51 1486.95 304.092C1474.3 293.377 1459.5 271 1432.6 269.5L1409 267.51H1399.5H1360.5H1287.5C1245 267.51 1287.57 267.541 1245 267.51L1139.14 267.451L801.841 267.458L559.001 267.467L490.258 267.498C475.088 267.494 458.242 268.31 442.987 265.817C407.273 259.981 383.072 233.759 369.812 200.457C345.902 140.406 378.505 54.6079 448.645 47.2165C466.782 45.3053 492.7 46.7444 511.902 46.7424L628.517 46.7488L992.598 46.7924L1209.91 46.7906L1270.87 46.7268C1306.17 46.7891 1343.55 47.8641 1378.5 53.5Z"/><path fill="#00404A" d="M142.3 54.0308C199.121 45.7984 248.054 98.6086 256.105 150.829C259.681 174.016 258.661 197.564 258.663 220.963L258.669 321.428L258.675 697.624L258.656 1337.11L258.666 1540.86C258.695 1576.6 259.275 1613.61 258.182 1649.21C257.487 1671.79 248.269 1699.42 235.161 1717.82C216.953 1743.4 195.705 1757.6 164.956 1763.22C102.749 1770.83 55.1493 1719.42 47.5986 1661.05C44.7578 1639.09 45.9569 1613.67 45.9555 1591.38L45.9501 1472.18L45.947 1056.69L45.9656 455.135L45.9379 266.272C45.9086 237.741 44.4229 192.257 46.55 165.803C48.3413 140.341 57.3538 115.917 72.5311 95.3942C90.3907 71.7014 113.057 58.174 142.3 54.0308Z"/><path fill="#00404A" d="M1549.71 805.404L1553 801.5C1553 801.5 1548.13 807.207 1569.81 811.854C1591.5 816.5 1744.16 851 1812.86 935.427C1847.54 978.041 1882.08 1015.63 1905.7 1066.09C1918.21 1092.79 1929 1123.32 1939.16 1151.08C1963.39 1217.43 1961.11 1296.89 1951.43 1364.27C1945.52 1404.33 1942.55 1446.05 1927.18 1483.92C1911.02 1523.71 1892.08 1560.95 1865.92 1595.17C1849.39 1614.98 1833.14 1634 1816.09 1653.23C1786.85 1686.21 1733.68 1716.7 1691.56 1732.12C1644.38 1748.83 1544.63 1776.99 1494.1 1759.17C1486.99 1744.18 1492.47 1657.52 1492.25 1635.99C1492.19 1629.79 1506.69 1613.18 1511.47 1607.75C1540.7 1606.68 1574.1 1603.77 1601.68 1593.37C1632.87 1581.66 1661.3 1566.14 1687.48 1546.05C1731.63 1512.18 1764.21 1463.5 1783.26 1410.95C1791.62 1387.87 1800 1358.96 1801.1 1334.25C1802.33 1308.11 1801.71 1280.97 1801.53 1254.72C1801.32 1231.17 1786.89 1179.45 1775.96 1158.43C1765.22 1137.73 1753.36 1112.28 1740.72 1093.03C1734.57 1083.64 1721.21 1070.29 1714.04 1060.93C1709.56 1055.09 1699.89 1044.41 1694.7 1039.45C1685.35 1030.51 1669.94 1019.09 1658.85 1012.11C1641.38 1001.13 1623.03 989.67 1604.22 981.155C1587.72 973.688 1568.3 969.819 1550.54 965.679C1550.54 965.679 1381 967 1368.5 965C1356 963 1351.5 955.5 1351.5 955.5C1347.35 945 1347.61 937 1347.61 926.699C1347.75 905.091 1347.36 882.785 1347.35 861.151C1347.34 836.342 1340.13 818.123 1369.06 811.812C1398 805.5 1417 805.5 1417 805.5C1417 805.5 1502.5 805.404 1549.71 805.404Z"/><path fill="#007481" d="M1589.5 1149.32C1592.57 1149.29 1599.71 1149.42 1606 1149.32C1622.23 1149.06 1644.1 1150.28 1659.76 1165.61C1678.79 1184.09 1689.52 1209.49 1689.51 1236.02C1689.6 1275.35 1665.32 1315.9 1624.28 1322.29C1615.44 1323.67 1602.87 1323.14 1593.74 1323.15L1546.34 1323.16L1386.34 1323.14L845.215 1323.13L661.965 1323.18L608.407 1323.17C596.382 1323.17 583.145 1323.73 571.426 1322.11C524.484 1315.66 499.987 1264.47 506.942 1221.07C512.742 1184.88 538.347 1151.75 576.807 1149.67C595.031 1148.69 613.612 1149.24 631.735 1149.25L735.368 1149.32H1142.33L1277.48 1149.31C1299.79 1149.31 1322.3 1149.41 1344.63 1149.22C1425.69 1148.71 1502.5 1150.09 1589.5 1149.32Z"/><path fill="#007481" d="M1407.71 1493.79C1430.93 1515.23 1436.11 1532.44 1436.59 1563.66C1436.99 1590.52 1428.38 1610.8 1410.06 1630.46C1402.91 1638.27 1382.77 1649.08 1372.77 1649.66C1347.78 1651.09 1319.43 1650.44 1294.23 1650.42L1134.4 1650.41L592.285 1650.43C563.672 1650.63 544.959 1646.36 525.98 1622.99C510.025 1603.34 503.682 1577.24 506.357 1552.31C510.391 1514.75 537.884 1478.65 577.82 1476.99C596.27 1476.18 614.979 1476.56 633.525 1476.57L737.829 1476.64L1144.92 1476.65L1278.42 1476.64C1300.53 1476.64 1322.9 1476.74 1345.02 1476.54C1368.41 1476.34 1388.54 1476.08 1407.71 1493.79Z"/><path fill="#007481" d="M575.77 808.859C582.945 808.086 600.177 808.499 607.776 808.513L666.605 808.588L864.074 808.578L1090.63 808.528L1161.35 808.518C1172.2 808.52 1192.7 807.446 1202.72 809.064C1292.35 823.523 1292.86 968.871 1200.42 982.102C1157.57 983.703 1106.32 982.346 1062.89 982.346L797.887 982.375L645.549 982.385C621.846 982.375 595.941 982.854 572.263 981.78C559.787 980.198 547.701 974.462 538.139 966.931C483.064 923.554 500.389 816.947 575.77 808.859Z"/></svg>"""
 
 
 STYLE = """
@@ -63,7 +63,7 @@ label { display:block; font-size:.78rem; color:var(--gray600);
         margin-bottom:.2rem; text-transform:uppercase; letter-spacing:.04em }
 select { font:inherit; padding:.42rem .5rem; border:1px solid var(--gray200);
          border-radius:4px; background:#fff; width:100% }
-select:focus, input:focus { outline:2px solid var(--sgh); outline-offset:1px }
+select:focus, input:focus, button:focus-visible { outline:2px solid var(--sgh); outline-offset:1px }
 input[type=text], input[type=file] { font:inherit; padding:.42rem .5rem;
          border:1px solid var(--gray200); border-radius:4px; width:100% }
 .buttons { display:flex; gap:.6rem; margin-top:.9rem; flex-wrap:wrap }
@@ -126,9 +126,12 @@ table.tp-notices label { color:var(--sgh); text-decoration:underline; cursor:poi
    of growing the dialog and shifting it on screen. The sticky × (form.close) stays
    put while the body scrolls. */
 #mlicense { width:min(680px, 92vw); height:min(82vh, 700px) }
-.directories { list-style:none; padding:0; margin:.4rem 0 0; columns:2;
-            font-size:.9rem }
-.directories li { margin:.15rem 0 }
+.browser { list-style:none; padding:0; margin:.4rem 0 .2rem; font-size:.9rem;
+            max-height:230px; overflow:auto }
+.browser li { margin:.1rem 0 }
+.browser a { display:inline-flex; align-items:center; gap:.4rem }
+.browser svg { width:1em; height:1em; color:var(--gray600); flex:none }
+.browser .count { color:var(--gray600); font-size:.82rem; margin-left:.5rem }
 .empty { color:var(--gray600) }
 code { background:var(--gray100); padding:.08rem .3rem; border-radius:3px;
        font-size:.9em }
@@ -293,6 +296,12 @@ form.slim-row { display:flex; gap:.5rem; align-items:center; margin:.3rem 0 .2re
 form.slim-row input[type=text] { flex:1 1 auto }
 button.edit { font-size:.78rem; padding:.2rem .6rem; margin-left:.5rem;
                 background:#fff; color:var(--sgh) }
+/* Step-1 folder controls: „Browse…" (native dialog) is the primary way to change
+   the folder, so it is filled; „Change" (the in-page picker) is the quiet fallback. */
+button.edit.accent { background:var(--sgh); color:#fff }
+button.edit.accent:hover { background:var(--sgh-medium); border-color:var(--sgh-medium) }
+button.edit.quiet { color:var(--gray600); border-color:var(--gray200) }
+button.edit.icon svg { margin-right:0 }
 /* The language modal stacks two labelled selects; the mismatch dialog lays its
    two actions in a row. */
 .language-fields { display:grid; grid-template-columns:max-content auto;
@@ -339,11 +348,58 @@ code.path-code { display:flex; align-items:center; background:#fff;
 # Style for the two buttons in the finished-bibliography card.
 STYLE += """
 /* Buttons on their own line, centered in the card. With „space-between” they
-   sat under the file name at the left edge after wrapping. */
+   sat under the file name at the left edge after wrapping. `flex-wrap` lets whole
+   buttons drop to a second line in a narrow window instead of shrinking below
+   their content width and breaking the label mid-word. */
 .two-buttons { display:flex; gap:.5rem; flex:1 1 100%;
-              justify-content:center }
-button.download { background:#fff; color:var(--sgh); cursor:pointer }
+              justify-content:center; flex-wrap:wrap }
+/* `flex:none` mirrors `a.download` (the „Download” link): without it the button
+   is a shrinkable flex item and its label wraps when the row runs narrow. */
+button.download { background:#fff; color:var(--sgh); cursor:pointer;
+                 flex:none; white-space:nowrap }
 button.download:hover { background:var(--sgh); color:#fff }
+/* Icon-only secondary actions in the result card (download / open-in-Explorer):
+   same bordered .download family, but square and label-less -- the phrase lives
+   in title + aria-label. Only elements with BOTH classes match, so the www card's
+   labelled download links (.download, no .icon) stay exactly as they are. */
+.download.icon { padding:.4rem .55rem }
+.download.icon svg { margin-right:0 }
+/* The file name in the card / notes footnote is clickable on the desktop build
+   (0.52 F2): a bare button styled to read exactly like the surrounding <code>, so
+   www (plain <code>) and desktop look identical — only desktop opens the file on
+   click, hinted by a hover underline and a native title tooltip. */
+button.filename-open { font:inherit; font-size:.9em; background:var(--gray100);
+    border:0; padding:.08rem .3rem; border-radius:3px; color:inherit;
+    cursor:pointer; font-family:ui-monospace,SFMono-Regular,Menlo,monospace }
+button.filename-open:hover { text-decoration:underline }
+"""
+
+# On-page listing preview — shared by both builds since 0.52 F1. It used to live
+# in WEB_STYLE (browser-only), but the desktop result now renders the same preview
+# server-side (server.py, from preview._listing_html), so the card look, its indent
+# and the collapsible „show the rest” toggle all belong in the shared STYLE. No
+# WEB_STYLE-only token is used here (only STYLE's --gray200 / --sgh-dark), so the
+# move is self-contained; the toggle reuses the very idiom the notes table uses
+# (`#all-notes:not(:checked) ~ table tr.rest`), keyed on its own checkbox.
+STYLE += """
+/* The preview sits below the finished-file card, indented like it (and like the
+   step effects), so the whole result region lines up under the step labels. */
+#preview-wrap { margin-left:calc(1.6rem + .8rem) }
+.preview { background:#fff; border:1px solid var(--gray200); border-radius:8px;
+           padding:1rem 1.2rem; overflow-x:hidden }
+.preview h3 { color:var(--sgh-dark) }
+/* Long unbreakable tokens (a bare URL with no spaces) must fold inside the card
+   instead of overflowing it (U15); normal text still wraps at spaces. */
+.preview ol.listing li { overflow-wrap:anywhere }
+/* Collapsible preview: the same CSS-only toggle the notes table uses, keyed on
+   its own checkbox. The listing (entries past the cutoff carry .rest from
+   preview._listing_html) is wrapped with #all-entries + a „show the rest” label;
+   no script. `label.more` / `.when-collapsed` / `.when-expanded` are shared chrome. */
+.preview-collapse > input { display:none }
+#all-entries:not(:checked) ~ ol.rest { display:none }
+#all-entries:checked ~ label .when-collapsed,
+#all-entries:not(:checked) ~ label .when-expanded { display:none }
+.preview-collapse label.more { margin-top:.6rem }
 """
 
 
@@ -439,14 +495,16 @@ a.dl.ghost { background:#fff; color:var(--sgh); border:1px solid var(--sgh) }
 .panel h2 { font-size:1rem; margin:0 0 .4rem; border:none; padding:0 }
 .panel.steps ol { margin:.4rem 0 0 1.2rem }
 .panel.steps li { margin:.25rem 0 }
-/* On-page preview: a bordered card. The listing inside is styled by STYLE's
-   shared ol.listing rules, so numbering fidelity matches the local page. */
-.preview { background:#fff; border:1px solid var(--gray200); border-radius:8px;
-           padding:1rem 1.2rem; overflow-x:hidden }
-.preview h3 { color:var(--sgh-dark) }
-/* Long unbreakable tokens (a bare URL with no spaces) must fold inside the card
-   instead of overflowing it (U15); normal text still wraps at spaces. */
-.preview ol.listing li { overflow-wrap:anywhere }
+/* Result region alignment (www only): the finished-file message and the on-page
+   preview sit BELOW the step list, outside `.step-content`, so they miss the
+   indent the steps carry. `#result` already inherits it from `.busy`; give the
+   message and the preview the same `calc(1.6rem + .8rem)` so the whole result
+   region lines up under the step labels, like „Stan danych” does. Desktop needs
+   no counterpart: its work block is a single `.busy` (already indented) with no
+   `#gen-message`. (`#preview-wrap` carries the same indent, but its rule now
+   lives in the shared STYLE: the desktop result serves the preview server-side
+   too since 0.52 F1, so the alignment must hold on both builds.) */
+#gen-message { margin-left:calc(1.6rem + .8rem) }
 /* Validator notes: the base table look (header, zebra rows) comes from STYLE's
    shared table/th/td; only the per-row error/warning tint is www-specific. */
 table.notes tr.error td { background:var(--error-bg) }
@@ -456,14 +514,4 @@ table.notes td:first-child { width:4rem; text-align:right; color:var(--gray600) 
 /* „How it works” as a numbered flow (www build) — one item per on-page step. */
 .hiw-steps { margin:.3rem 0 .7rem 1.3rem; padding:0 }
 .hiw-steps li { margin:.35rem 0 }
-/* Collapsible preview: the same CSS-only toggle the notes table uses, keyed on
-   its own checkbox. The browser build wraps the listing (entries past the cutoff
-   carry .rest from preview._listing_html) with #all-entries + a „show the rest”
-   label; no script. `label.more` / `.when-collapsed` / `.when-expanded` are the
-   shared toggle chrome from STYLE. */
-.preview-collapse > input { display:none }
-#all-entries:not(:checked) ~ ol.rest { display:none }
-#all-entries:checked ~ label .when-collapsed,
-#all-entries:not(:checked) ~ label .when-expanded { display:none }
-.preview-collapse label.more { margin-top:.6rem }
 """

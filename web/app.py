@@ -6,8 +6,8 @@ picker, native "open in Word") — none of which exists in a browser tab — so 
 is NOT ported. What IS reused is everything `perform` calls: the engine
 (`reader.read`, `validator.check`/`apply_notes`, `compose.build_listing`,
 `output.to_docx`/`to_text`, `sheet.create`, `convert.convert`) plus the shared
-on-page preview (`bibliograf.preview._listing_html`). This module only
-orchestrates those callees; it holds no bibliography logic of its own.
+on-page preview (`server._preview_inner`). This module only orchestrates those
+callees; it holds no bibliography logic of its own.
 
 The I/O model is the project's key finding: the engine is I/O-agnostic THROUGH
 THE PATH, and under Pyodide the virtual filesystem IS that path. JavaScript
@@ -37,14 +37,12 @@ from bibliograf.i18n import (current_lang, current_sheet_lang,
                              current_sheet_lang_linked, available_languages,
                              DEFAULT_LANG)
 from bibliograf.validator import check, apply_notes
-from bibliograf.preview import _listing_html
 from bibliograf.schema import SCHEMA_VERSION
 
 WORK = Path("/work")
 INPUT = WORK / "input.xlsx"
 ORIGINAL_NAME = "input.xlsx"   # the working file's DISPLAY name = base stem + slots,
                                # rebuilt from the slots below — never appended to
-PREVIEW_LIMIT = 10          # entries shown before the „show the rest” fold
 
 # --- working-file name model (slot-based, idempotent) -------------------------
 # The reported bug ("przyklad-rozprawa-…-3.0-uwagi (1)-en-uwagi-uwagi.xlsx") was
@@ -384,7 +382,7 @@ def generate(profile_name: str) -> str:
     minus the folder/native transport: load+check the profile, read the sheet,
     check for notes, build the listing, resolve the heading from the STYLE, write
     the .docx and .md into `/work`, and render the on-page preview from the shared
-    `_listing_html`. Returns metadata + the two output paths; JS lifts the bytes
+    `server._preview_inner`. Returns metadata + the two output paths; JS lifts the bytes
     from the FS. Both files are always written (DD-A4): the compose runs once and
     the two writers are cheap, so the user gets both links with no extra click."""
     try:
@@ -433,24 +431,17 @@ def generate(profile_name: str) -> str:
                + server._icon("down") + server.t("web.download_docx") + "</a>"
                '<a id="dl-md" class="download" download>'
                + server._icon("down") + server.t("web.download_md") + "</a>")
-    result_card = server._result_card(docx_name, meta, badge, buttons)
+    # The www card carries a plain `<code>` file name (no filesystem to open): the
+    # desktop build passes a clickable open-in-Word button instead (0.52 F2). The
+    # caller now owns the name markup, so the two builds diverge only here.
+    result_card = server._result_card(f"<code>{html.escape(docx_name)}</code>",
+                                      meta, badge, buttons)
 
-    # The on-page preview is the browser's stand-in for „open in Word”. Long lists
-    # are a ribbon, so past the cutoff the entries carry .rest (from _listing_html)
-    # and a CSS-only „show the rest” toggle folds them away — the same mechanism as
-    # the notes table.
-    preview_body = _listing_html(listing, prof, collapse_after=PREVIEW_LIMIT)
-    if composed > PREVIEW_LIMIT:
-        preview_html = (
-            '<div class="preview-collapse">'
-            '<input type="checkbox" id="all-entries" hidden>\n'
-            + preview_body
-            + '\n<label for="all-entries" class="more"><span class="when-collapsed">'
-            + server.t("web.preview_more", count=composed - PREVIEW_LIMIT)
-            + '</span><span class="when-expanded">'
-            + server.t("html.check_collapse") + "</span></label></div>")
-    else:
-        preview_html = preview_body
+    # The on-page preview is the browser's stand-in for „open in Word”. It is built
+    # by the SAME server._preview_inner the desktop result uses (0.52 F1), so the two
+    # previews — listing render and the „show the rest” fold past the cutoff — stay
+    # byte-for-byte identical.
+    preview_html = server._preview_inner(listing, prof, composed)
 
     return json.dumps({"ok": True,
                        "title": title,

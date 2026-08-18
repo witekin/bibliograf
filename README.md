@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="Bibliograf" width="64">
+
 # Bibliograf
 
 Generate a formatted bibliography — a Word (`.docx`) document and Markdown —
@@ -11,13 +13,21 @@ Two ways to use Bibliograf, both fully private — your spreadsheet never leaves
 your device:
 
 - **In your browser — [bibliograf.eu](https://bibliograf.eu).** Nothing to
-  install. The whole tool runs inside your browser tab: your sheet is read and
-  the bibliography is built locally, and nothing is uploaded anywhere.
-- **Windows, portable — [download from Releases](https://github.com/witekin/bibliograf/releases).**
+  install, no warnings to click through — the easiest way to start, especially
+  if you are not comfortable installing software. The whole tool runs inside your
+  browser tab: your sheet is read and the bibliography is built locally, and
+  nothing is uploaded anywhere.
+- **Windows, portable — [download the latest release](https://github.com/witekin/bibliograf/releases/latest).**
   A single `.exe`, no Python and no installation. Double-click it and it opens
   the same step-by-step page in your browser. Preferences (interface language,
-  last folder) are remembered between runs. The file is unsigned, so Windows
-  SmartScreen may warn you the first time — choose **More info → Run anyway**.
+  last folder) are remembered between runs.
+
+  The `.exe` is **unsigned** (it carries no paid code-signing certificate), so the
+  first time you run it Windows SmartScreen shows a blue **"Windows protected your
+  PC"** dialog. This is normal for any unsigned program and does not mean anything
+  is wrong — click **More info**, then the **Run anyway** button that appears. If
+  you would rather not see that dialog at all, use the browser version above; it
+  needs no download.
 
 To run it from source instead (any platform), see **Run from source** below.
 

@@ -1,6 +1,6 @@
 """Bibliography suite — generating a bibliography from an Excel sheet."""
 
-__version__ = "0.51"
+__version__ = "0.52"
 
 # When Excel saves our file it moves dropdown lists and conditional formatting
 # into the „extLst” extension, and openpyxl on read prints to the console

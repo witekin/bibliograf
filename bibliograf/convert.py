@@ -82,8 +82,8 @@ _OLD_TO_NEW_SETTINGS_KEYS = {
 # „Bibliografia" in `tytul_sekcji` — its language default, and the only value it
 # ever held. Copied verbatim into the new `section_title`, that default turned
 # into a PERMANENT override that beat the profile, so a sheet converted and then
-# composed under an English profile still got a Polish „Bibliografia" heading
-# (UAT #13). We treat this one default as „no override" — the seed stays empty
+# composed under an English profile still got a Polish „Bibliografia" heading.
+# We treat this one default as „no override" — the seed stays empty
 # and the style rules the heading; a title the user actually customized is kept.
 OLD_DEFAULT_SECTION_TITLE = "Bibliografia"
 
@@ -266,7 +266,7 @@ def _read_old_settings(wb) -> tuple[str, dict[str, str]]:
             profile_name = RENAMED_PROFILES.get(picked, picked)
         else:
             new_key = _OLD_TO_NEW_SETTINGS_KEYS.get(key, key)
-            # UAT #13: 0.2's language default „Bibliografia" is not a real
+            # 0.2's language default „Bibliografia" is not a real
             # override — dropping it lets the seed stay empty and the style rule.
             if new_key == "section_title" and value == OLD_DEFAULT_SECTION_TITLE:
                 continue

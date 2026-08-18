@@ -34,7 +34,8 @@ VERSION = 1
 # untouched on save — in case someone added their own note there.
 KEYS = ("working_directory", "profile", "sheet", "port",
         "interface_language", "sheet_language",
-        "sheet_language_follows_interface")
+        "sheet_language_follows_interface",
+        "update_check", "update_dismissed")
 
 # Profiles renamed in the L3 reorg to the unified „university-marker-language"
 # pattern. A settings.json written before the rename still names a profile the
@@ -114,13 +115,37 @@ def working_dir(default: str = ".") -> Path:
     return Path(default).resolve()
 
 
+def port(default: int | None = None) -> int | None:
+    """The port the previous frozen session bound, if a valid one is remembered.
+
+    The frozen exe binds an EPHEMERAL port (`run(port=0)`) and records the port it
+    actually got here on every start (`save(port=chosen)`). On the NEXT start it
+    tries to re-bind that same port so an old browser tab left over from the
+    previous window — the one showing the „stopped" overlay — heals itself: its
+    heartbeat reconnects to the same origin and the overlay clears, instead of the
+    tab being orphaned on a now-dead port while a new tab opens on a new one.
+
+    This value survives ANY shutdown — the file is written at start and never
+    removed on exit (unlike `instance.lock`, dropped in `run()`'s `finally`, which
+    a killed-window close may skip) — so it is the durable source for the re-bind.
+    Returns None for an absent, non-numeric, or out-of-range value; the caller
+    then falls back to a fresh ephemeral port exactly as before.
+    """
+    saved = read().get("port")
+    try:
+        value = int(saved)
+    except (TypeError, ValueError):
+        return default
+    return value if 1 <= value <= 65535 else default
+
+
 def sheet(default: str = "") -> str:
     """The remembered open sheet — a bare file name in the working directory.
 
     Widened scope beyond the original hand-chosen few (see the module note): the
     URL no longer carries which sheet is open, because that param spelled out the
-    full home path in the address bar of every screenshot, demo and recording
-    (UAT #12). The selection now lives here, server-side, alongside the working
+    full home path in the address bar of every screenshot, demo and recording.
+    The selection now lives here, server-side, alongside the working
     directory and profile it belongs with.
 
     A BARE name, never a path — the reader still resolves and validates it against
@@ -191,6 +216,30 @@ def sheet_language() -> str:
     if saved in available_languages():
         return saved
     return interface_language()
+
+
+def update_check() -> str | None:
+    """Whether the frozen exe may ask GitHub about a newer release.
+
+    A TRI-STATE, deliberately: `None` when the file has no such key -- the user
+    has not been asked yet, so the desktop page shows the inline consent line;
+    `"yes"` once they opt in (the only state that ever lets the program touch the
+    network); `"no"` once they decline. Absent by default keeps the promise that
+    nothing reaches the network until a conscious yes -- a fresh install, or a
+    deleted settings.json, asks again rather than assuming consent. Never raises;
+    a corrupt file reads as {} and so as None, which is the safe (ask) state."""
+    return read().get("update_check")
+
+
+def update_dismissed(default: str = "") -> str:
+    """The last release version the user dismissed the „newer version" note for.
+
+    So a dismissal STICKS across restarts for THAT version only: the note is
+    shown when the latest release is newer than the installed one AND is not this
+    dismissed value, so declining 0.55 stays quiet about 0.55 while a later 0.56
+    surfaces again. Empty when nothing was ever dismissed. A plain getter, like
+    the others -- never raises."""
+    return read().get("update_dismissed") or default
 
 
 def sheet_language_linked() -> bool:

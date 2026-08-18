@@ -18,7 +18,9 @@ these data dirs), not the output bytes.
 
 from __future__ import annotations
 
+import datetime
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -35,10 +37,59 @@ ICON = ROOT / "packaging" / "bibliograf.ico"
 OUT = ROOT / "build" / "exe"
 
 NAME = "bibliograf"
+# Windows version resource, written from __version__ (SSOT) just before the build.
+# Fills the exe's Properties -> Details tab (File version, Product name, Copyright…),
+# which are otherwise blank. Windows-only (a PE resource); ignored elsewhere.
+VERSION_INFO = OUT / "version_info.txt"
 
 
 class BuildError(Exception):
     """The build cannot proceed. Always raised loudly."""
+
+
+def _version() -> str:
+    """Read __version__ from the package source WITHOUT importing it (no build-time
+    import side effects, works in both layouts). Single source of truth."""
+    init = PKG_ROOT / "bibliograf" / "__init__.py"
+    m = re.search(r'__version__\s*=\s*"([^"]+)"', init.read_text(encoding="utf-8"))
+    if not m:
+        raise BuildError(f"could not read __version__ from {init}")
+    return m.group(1)
+
+
+def _version_info_text(version: str) -> str:
+    """The PyInstaller `--version-file` text (a VSVersionInfo literal) for `version`.
+    ASCII only — the string fields land in a PE resource, so we avoid non-ASCII to
+    dodge codepage surprises; no personal identity here (this file ships in packaging/
+    and the export leak-scan would flag it — the copyright holder is named in LICENSE).
+    filevers/prodvers need a 4-int tuple, so "0.51" -> (0, 51, 0, 0)."""
+    parts = [int(p) for p in version.split(".") if p.isdigit()]
+    v4 = tuple((parts + [0, 0, 0, 0])[:4])
+    year = datetime.date.today().year
+    return (
+        "# Auto-generated from bibliograf.__version__ -- do not hand-edit.\n"
+        "VSVersionInfo(\n"
+        "  ffi=FixedFileInfo(\n"
+        f"    filevers={v4}, prodvers={v4},\n"
+        "    mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)\n"
+        "  ),\n"
+        "  kids=[\n"
+        "    StringFileInfo([\n"
+        "      StringTable('040904B0', [\n"
+        "        StringStruct('CompanyName', 'bibliograf.eu'),\n"
+        "        StringStruct('FileDescription', 'Bibliograf - generate a bibliography from an Excel sheet'),\n"
+        f"        StringStruct('FileVersion', '{version}'),\n"
+        "        StringStruct('InternalName', 'Bibliograf'),\n"
+        f"        StringStruct('LegalCopyright', 'Copyright (C) {year} bibliograf.eu. GNU General Public License v3.'),\n"
+        "        StringStruct('OriginalFilename', 'Bibliograf.exe'),\n"
+        "        StringStruct('ProductName', 'Bibliograf'),\n"
+        f"        StringStruct('ProductVersion', '{version}'),\n"
+        "      ])\n"
+        "    ]),\n"
+        "    VarFileInfo([VarStruct('Translation', [1033, 1200])])\n"
+        "  ]\n"
+        ")\n"
+    )
 
 
 def _require_layout() -> None:
@@ -76,7 +127,12 @@ def build_args() -> list[str]:
         "--workpath", str(OUT / "work"),
         "--specpath", str(OUT),
         "--noconfirm",
-    ]
+    ] + (
+        # The Windows version resource (Properties -> Details). PE-only, so only on
+        # Windows; main() writes VERSION_INFO before the build. Elsewhere PyInstaller
+        # would just warn and skip it, but we keep the arg vector honest per platform.
+        ["--version-file", str(VERSION_INFO)] if os.name == "nt" else []
+    )
 
 
 def main() -> int:
@@ -87,6 +143,10 @@ def main() -> int:
         print("PyInstaller not found. Run this with the build venv's Python "
               "(the one carrying pyinstaller + openpyxl + python-docx + lxml).")
         return 1
+
+    if os.name == "nt":
+        OUT.mkdir(parents=True, exist_ok=True)
+        VERSION_INFO.write_text(_version_info_text(_version()), encoding="utf-8")
 
     PyInstaller.__main__.run(build_args())
 

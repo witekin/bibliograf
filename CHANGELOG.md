@@ -3,6 +3,38 @@
 All notable, user-facing changes to Bibliograf are recorded here. It is a
 high-level summary; the format loosely follows Keep a Changelog.
 
+## 0.52 — 2026-08-18
+
+### Added
+- The desktop app can check for a newer version on startup — strictly opt-in: it
+  asks once the first time and stays off until you agree, with a toggle in Settings.
+  It is the only network connection; nothing else ever leaves your computer.
+- The desktop app now shows the finished bibliography on the page (the same preview
+  the browser app has), so you can glance at the result without opening Word.
+- Choosing the working folder in the desktop app uses the native Windows dialog
+  (address bar, places pane, type-to-search) instead of an in-page list.
+- The downloaded Windows app is named with its version (Bibliograf-0.52.exe) and
+  carries version details in its file Properties.
+
+### Changed
+- Tidier finished-file card: "Open in Word" is the one prominent button, with
+  Download and "Open in Explorer" as compact icons; the redundant save-path line is
+  gone (the folder is already shown at the top).
+- Click a file name to open it — the .docx in Word, the sheet in Excel.
+- The "different header language" prompt is shorter and clearer about what a relabel
+  changes (column headers, type, yes/no and notes) and what it leaves exactly as it
+  is (your titles, authors and typed-in text).
+- Smoother redraw of the app's logo mark.
+
+### Fixed
+- Opening a file or folder no longer reloads the page and hides the preview.
+- "Open in Explorer" brings the folder window to the front, even when Explorer was
+  already open.
+- After you close and restart the desktop app, a browser tab left open comes back to
+  life on its own instead of getting stuck on a "stopped" message.
+- The desktop page says plainly when the program window was closed, and clears the
+  "open in Excel" warning once you close Excel.
+
 ## 0.51 — 2026-08-14
 
 ### Added

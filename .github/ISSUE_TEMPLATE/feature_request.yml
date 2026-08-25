@@ -1,0 +1,25 @@
+name: Feature request
+description: Something missing, or worth doing better.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        <img src="https://raw.githubusercontent.com/witekin/bibliograf/main/docs/logo-banner.png" alt="Bibliograf" width="200">
+
+        Have an idea for **Bibliograf**? We'd love to hear it — even a rough one.
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do?
+      description: The outcome you're after, in your own words.
+      placeholder: e.g. Import references from a .bib (BibTeX) file…
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      placeholder: Optional — the moment you'd reach for it.
+    validations:
+      required: false

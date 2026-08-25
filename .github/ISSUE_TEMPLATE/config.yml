@@ -1,0 +1,10 @@
+# Turns off the "Open a blank issue" escape hatch, so every issue comes through
+# one of our two forms (spam barrier + clean triage). The general-contact mailto
+# lives in the app's own feedback modal (guaranteed to work); it is deliberately
+# NOT a contact_link here, because GitHub does not reliably accept mailto: URLs in
+# contact_links and a rejected link would break the chooser's rendering.
+blank_issues_enabled: false
+contact_links:
+  - name: bibliograf.eu
+    url: https://bibliograf.eu
+    about: The app itself, and "How it works".

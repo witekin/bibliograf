@@ -3,6 +3,25 @@
 All notable, user-facing changes to Bibliograf are recorded here. It is a
 high-level summary; the format loosely follows Keep a Changelog.
 
+## 0.53 — 2026-08-25
+
+### Added
+- Send feedback without leaving the app: a "Feedback" link in the footer opens
+  ready-made forms for reporting a bug or suggesting an idea on GitHub, plus a
+  plain e-mail address for anything else. The app only opens the form or your
+  mail program — nothing is sent on its own, and nothing from your sheet is
+  attached.
+- The browser version points you to the offline Windows app with a clear banner;
+  dismiss it and it moves into "How it works", which now also remembers whether
+  you have collapsed it.
+
+### Changed
+- "How it works" is now a short set of numbered steps — in both the app and the
+  browser — instead of a wall of text.
+- The Cite Them Right style is named "Harvard - Cite Them Right 13", so the
+  referencing style is clear at a glance.
+- A tidier footer.
+
 ## 0.52 — 2026-08-18
 
 ### Added

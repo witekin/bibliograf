@@ -245,6 +245,15 @@ label.more:hover { background:var(--sgh-light) }
 @keyframes spin { to { transform:rotate(360deg) } }
 p.footer { font-size:.8rem; color:var(--gray600); margin:.4rem 0 0 }
 p.footer a { color:var(--sgh) }
+/* The footer triggers (feedback, license/source): plain buttons that read as
+   footer text -- reset the button chrome, underline, inherit colour. */
+.footer-link { background:none; border:0; padding:0; font:inherit; color:inherit;
+               text-decoration:underline; cursor:pointer }
+/* Feedback modal (#mfeedback): each way to reach us is a prominent action link
+   with its one-line note underneath. */
+.fb-option { margin:1rem 0 0 }
+.fb-link { font-weight:600; font-size:1.05rem }
+.fb-option .fineprint { margin-top:.15rem }
 /* No margin: the browser gives the table its own top spacing, through which a
    white bar of the box background showed above the header. */
 .notes-table table { border-collapse:collapse; width:100%; font-size:.86rem;
@@ -343,6 +352,32 @@ code.path-code { display:flex; align-items:center; background:#fff;
                        flex-wrap:wrap }
 .step-content .slim-row button.edit { margin-left:0;
     height:var(--field-height) }
+"""
+
+# „How it works" step strip — SHARED by both builds (desktop inlines STYLE, the
+# www stylesheet is STYLE + WEB_STYLE), so the numbered flow reads identically on
+# each. A REAL ordered list (a screen reader announces N steps), laid out as a
+# two-column grid in DOM order (grid-auto-flow:row, no CSS `order`), collapsing to
+# one column on a narrow viewport. The visible number is a teal badge fed by a CSS
+# counter on the <ol>, so server.py's _hiw_steps emits byte-identical structure for
+# both builds and the ordinal a reader hears is the list's own, not a hand-written
+# glyph. Badge colour is the full --sgh on #fff (same pair as span.step, AA-safe),
+# never a light teal.
+STYLE += """
+.hiw-steps { list-style:none; display:grid; grid-template-columns:1fr 1fr;
+             grid-template-rows:auto auto; grid-auto-flow:column;
+             gap:.9rem 1.4rem; counter-reset:hiw;
+             margin:.5rem 0 .3rem; padding:0 }
+.hiw-steps li { counter-increment:hiw; display:flex; gap:.6rem;
+                align-items:flex-start; margin:0 }
+.hiw-num { flex:none; width:1.6rem; height:1.6rem; border-radius:50%;
+           background:var(--sgh); color:#fff; font-size:.85rem; font-weight:600;
+           display:flex; align-items:center; justify-content:center }
+.hiw-num::before { content:counter(hiw) }
+.hiw-steps li strong { display:block }
+.hiw-b { display:block; color:var(--gray600); font-size:.92rem; margin-top:.15rem }
+@media (max-width:640px) { .hiw-steps { grid-template-columns:1fr;
+             grid-template-rows:none; grid-auto-flow:row } }
 """
 
 # Style for the two buttons in the finished-bibliography card.
@@ -511,7 +546,32 @@ table.notes tr.error td { background:var(--error-bg) }
 table.notes tr.warning td { background:var(--warning-bg) }
 table.notes td:first-child { width:4rem; text-align:right; color:var(--gray600) }
 .lead { color:var(--gray600) }
-/* „How it works” as a numbered flow (www build) — one item per on-page step. */
-.hiw-steps { margin:.3rem 0 .7rem 1.3rem; padding:0 }
-.hiw-steps li { margin:.35rem 0 }
+/* Offline-download CTA (www only): a prominent banner at the top of the page and
+   an identical fallback callout inside „how it works". Both carry the SAME copy
+   (server._dl_cta_pieces) so they never drift; the callout stays `hidden` until
+   the banner is dismissed. The desktop exe IS the offline app, so neither ships
+   there. Teal-accent card in the app's own visual language (like `.panel`). */
+.dl-banner { display:flex; align-items:center; gap:.6rem 1rem; flex-wrap:wrap;
+             border:1px solid var(--sgh-light); border-left:4px solid var(--sgh);
+             border-radius:6px; background:var(--sgh-bg);
+             padding:.7rem .9rem; margin:1rem 0 }
+.dl-banner-text { flex:1 1 16rem; display:flex; flex-direction:column;
+                  gap:.15rem; font-size:.9rem }
+.dl-banner-text strong { color:var(--sgh-dark) }
+.dl-banner-text span { color:var(--gray600) }
+a.dl-banner-btn { flex:none; display:inline-block; padding:.45rem 1rem;
+                  background:var(--sgh); color:#fff; border-radius:4px;
+                  text-decoration:none; white-space:nowrap }
+a.dl-banner-btn:hover { background:var(--sgh-medium); color:#fff }
+.dl-banner-close { flex:none; background:none; border:0; padding:.1rem .35rem;
+                   color:var(--gray600); font-size:1.3rem; line-height:1;
+                   cursor:pointer }
+.dl-banner-close:hover { color:var(--error); background:none }
+/* The fallback callout inside „how it works": same copy, no dismiss control,
+   stacked so it sits naturally at the end of the card. */
+.dl-callout { display:flex; flex-direction:column; align-items:flex-start;
+              gap:.4rem; border-top:1px solid var(--gray200);
+              margin:.7rem 0 0; padding:.7rem 0 0; font-size:.9rem }
+.dl-callout strong { color:var(--sgh-dark) }
+.dl-callout span { color:var(--gray600) }
 """

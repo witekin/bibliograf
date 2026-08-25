@@ -1,0 +1,54 @@
+name: Report a bug
+description: Something isn't working the way it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        <img src="https://raw.githubusercontent.com/witekin/bibliograf/main/docs/logo-banner.png" alt="Bibliograf" width="200">
+
+        Thanks for helping improve **Bibliograf** — the more detail, the faster the fix.
+        Nothing from your spreadsheet is included unless you paste it yourself.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, and what went wrong.
+      placeholder: e.g. I clicked "Generate" and the page reloaded to the top…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: Optional — how it should have behaved.
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: >-
+        A picture of a visual glitch says more than a paragraph.
+        Attach images by dragging & dropping, pasting, or selecting them —
+        GitHub uploads them for you.
+      placeholder: Paste or drag an image right here.
+    validations:
+      required: false
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - In the browser (bibliograf.eu)
+        - Windows app (the .exe)
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown next to the Bibliograf title, e.g. 0.53.
+      placeholder: "0.53"
+    validations:
+      required: false

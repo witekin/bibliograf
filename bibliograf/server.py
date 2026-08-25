@@ -165,12 +165,24 @@ def _lift_document_window(path: Path) -> None:
                 user32.EnumWindows(callback, 0)
                 if found:
                     hwnd = found[0]
+                    # Already the foreground window? Then it is not hiding behind
+                    # anything, so skip the minimize→restore bounce entirely — bouncing
+                    # a window that is already on top just makes it flicker. The bounce
+                    # exists only to let a windowless background process steal the
+                    # foreground; when we already hold it there is nothing to steal.
+                    user32.GetForegroundWindow.restype = wintypes.HWND
+                    if user32.GetForegroundWindow() == hwnd:
+                        return
+                    # Remember whether it was maximized, so the bounce restores it to
+                    # the SAME state: a full-screen Explorer comes back full-screen
+                    # (SW_MAXIMIZE, 3), a normal one is only restored (SW_RESTORE, 9) —
+                    # so we never shrink a maximized folder. A document is still
+                    # maximized on purpose (Word/Excel open in a small default window we
+                    # want filled). The minimize first is what lets a windowless
+                    # background process grab the foreground.
+                    zoomed = bool(user32.IsZoomed(hwnd)) if is_dir else True
                     user32.ShowWindow(hwnd, 6)      # SW_MINIMIZE
-                    # A document is left maximized (SW_MAXIMIZE, 3) as before; a
-                    # folder is only RESTORED (SW_RESTORE, 9) — Explorer should come
-                    # to the front, not fill the screen. The minimize first is what
-                    # lets a windowless background process grab the foreground.
-                    user32.ShowWindow(hwnd, 9 if is_dir else 3)
+                    user32.ShowWindow(hwnd, 3 if zoomed else 9)
                     user32.SetForegroundWindow(hwnd)
                     return
                 time.sleep(0.15)
@@ -1542,27 +1554,82 @@ def _dialogs(directory, profile_name, chosen_sheet, mismatch=None,
         + t("html.confirm_back") + "</button></div>",
         "</dialog>"]) if browser else "")
     return (folder + "".join(n) + upload + "".join(m) + "".join(x) + confirm
-            + _style_dialog(profile_name) + _license_dialog())
+            + _style_dialog(profile_name) + _license_dialog() + _feedback_dialog())
 
 
-# Assembled from html.* PER REQUEST (markup in code, prose in lang/): the inline
-# <strong>/<code> spans are slots the code re-wraps, so the values stay markup-free.
+# Assembled from html.* PER REQUEST (markup in code, prose in lang/): the four
+# steps are <li><strong>title</strong> — body</li>, so the values stay markup-free.
 # A function, not a module constant: a constant would freeze the interface prose
 # in the module's load-time language (Polish), the same trap 2c-c removes from the
 # schema tier. t() reads the current_lang contextvar, so render_page (which calls
 # this) gets the request's language; at Polish the output is byte-identical to the
 # former constant.
+def _hiw_steps(pairs) -> str:
+    """The shared „how it works" step strip, used by BOTH builds (desktop and www).
+
+    A genuine `<ol class="hiw-steps">` — a screen reader announces an ordered list
+    of N steps — laid out by STYLE as a two-column grid with a teal number badge.
+    The badge number comes from a CSS counter on the `<ol>` (styles.py `.hiw-num`),
+    the ONE mechanism that feeds it, so desktop and www emit byte-identical
+    structure and the ordinal a reader hears is the list's own. `pairs` is the
+    sequence of (title, body) each build supplies from its own i18n keys.
+    """
+    items = "".join(
+        '<li><span class="hiw-num" aria-hidden="true"></span>'
+        f'<div><strong>{title}</strong><span class="hiw-b">{body}</span></div></li>'
+        for title, body in pairs)
+    return '<ol class="hiw-steps">' + items + "</ol>"
+
+
 def how_it_works() -> str:
+    steps = _hiw_steps((t("html.hiw_d" + n + "_t"), t("html.hiw_d" + n + "_b"))
+                       for n in ("1", "2", "3", "4"))
+    # Defaults to OPEN now (0.53 A+B onboarding): the flow reads on first visit;
+    # main.js/the inline script only COLLAPSE it when the stored flag says so.
     return (
-        "<details><summary>" + t("html.hiw_summary")
-        + '</summary><div class="card">\n<p>' + t("html.hiw_p1")
-        + "</p>\n<p>"
-        + t("html.hiw_p2", b=f'<strong>{t("html.hiw_p2_bold")}</strong>')
-        + "</p>\n<p>"
-        + t("html.hiw_p3", b=f'<strong>{t("html.hiw_p3_bold")}</strong>',
-            code="<code>.bak</code>")
-        + "</p>\n<p>" + t("html.hiw_p4")
-        + "</p>\n</div></details>")
+        '<details open id="hiw"><summary>' + t("html.hiw_summary")
+        + '</summary><div class="card">\n' + steps
+        + "\n</div></details>")
+
+
+def _dl_cta_pieces() -> tuple[str, str, str]:
+    """The offline-download CTA copy — heading, one-line description, button label
+    — from ONE set of i18n keys, so the top banner and the in-section fallback
+    callout (both www-only) can never drift apart."""
+    return (t("web.cta_offline_head"), t("web.cta_offline_desc"),
+            t("web.cta_offline_btn"))
+
+
+def _dl_banner() -> str:
+    """The prominent offline-download banner (www ONLY), rendered at the top of the
+    page after the subtitle and before „how it works". A heading + one-line
+    description + a link-button to the newest release, plus an icon-only dismiss
+    control on the delegated `[data-action="dismiss-dl"]` path (main.js). Default
+    VISIBLE; the callout below is the default-hidden fallback. The desktop exe IS
+    the offline app, so this never reaches the portable build (no dualism)."""
+    head, desc, btn = _dl_cta_pieces()
+    return (
+        '<div id="dl-banner" class="dl-banner">'
+        '<div class="dl-banner-text"><strong>' + head + "</strong>"
+        "<span>" + desc + "</span></div>"
+        '<a class="dl-banner-btn" href="' + GITHUB_RELEASES_PAGE + '"'
+        ' target="_blank" rel="noopener">' + btn + "</a>"
+        '<button type="button" class="dl-banner-close" data-action="dismiss-dl"'
+        ' aria-label="' + html.escape(t("html.close_aria")) + '">×</button>'
+        "</div>")
+
+
+def _dl_callout() -> str:
+    """The fallback offline-download callout (www ONLY), rendered INSIDE the
+    how-it-works `<details>` after the steps and `hidden` by default. Same copy as
+    the banner (shared `_dl_cta_pieces`), no dismiss control; main.js reveals it
+    when the banner has been dismissed."""
+    head, desc, btn = _dl_cta_pieces()
+    return (
+        '<div id="dl-callout" class="dl-callout" hidden>'
+        "<strong>" + head + "</strong><span>" + desc + "</span>"
+        '<a class="dl-banner-btn" href="' + GITHUB_RELEASES_PAGE + '"'
+        ' target="_blank" rel="noopener">' + btn + "</a></div>")
 
 
 def how_it_works_web() -> str:
@@ -1571,25 +1638,71 @@ def how_it_works_web() -> str:
     one is a numbered list that MIRRORS the four on-page steps (style → sheet →
     data → download) so it reads as the flow, plus a one-line privacy note. A
     deliberate, light difference the user signed off on — same shell, transport-true
-    content."""
-    steps = "".join(
-        f"<li><strong>{t('web.hiw_s' + n + '_t')}</strong> — "
-        f"{t('web.hiw_s' + n + '_b')}</li>"
-        for n in ("1", "2", "3", "4"))
-    # A pointer to the offline Windows build (from GitHub Releases). Only the WWW
-    # „how it works" carries it — the desktop user already has the tool. Linked to
-    # /releases/latest — the newest release's own page, so the user lands straight on
-    # the download instead of clicking through the releases listing.
-    offline = ('\n<p class="fineprint"><strong>' + t("web.hiw_offline_t")
-               + '</strong> <a href="https://github.com/witekin/bibliograf/releases/latest"'
-               + ' target="_blank" rel="noopener noreferrer">'
-               + t("web.hiw_offline_b") + "</a>.</p>")
+    content. The step strip is the SHARED `_hiw_steps` (byte-identical to desktop);
+    the old standalone offline pointer is gone — its role is the banner/callout
+    now — but the fallback callout is appended inside, `hidden` by default."""
+    steps = _hiw_steps((t("web.hiw_s" + n + "_t"), t("web.hiw_s" + n + "_b"))
+                       for n in ("1", "2", "3", "4"))
+    # Defaults to OPEN now (0.53 A+B onboarding); main.js collapses per the stored
+    # flag. The fallback download callout rides inside, after the privacy line.
     return (
-        "<details><summary>" + t("html.hiw_summary")
-        + '</summary><div class="card">\n<ol class="hiw-steps">' + steps
-        + '</ol>\n<p class="fineprint"><strong>' + t("web.hiw_priv_t")
-        + ":</strong> " + t("web.hiw_priv_b") + "</p>"
-        + offline + "\n</div></details>")
+        '<details open id="hiw"><summary>' + t("html.hiw_summary")
+        + '</summary><div class="card">\n' + steps
+        + '\n<p class="fineprint"><strong>' + t("web.hiw_priv_t")
+        + ":</strong> " + t("web.hiw_priv_b") + "</p>\n"
+        + _dl_callout() + "\n</div></details>")
+
+
+# The ways to reach us the page offers. A bug and a feature request each go
+# STRAIGHT to their own GitHub issue form (a GitHub account is the spam barrier the
+# owner wanted) — no chooser detour; anything else goes to the project alias by
+# mail. The `?template=` links depend on the matching .github/ISSUE_TEMPLATE/*.yml
+# existing in the public repo. OPSEC: only the alias ever ships, never a personal
+# address — the export scan enforces that.
+FEEDBACK_ISSUE_BUG = ("https://github.com/witekin/bibliograf/"
+                      "issues/new?template=bug_report.yml")
+FEEDBACK_ISSUE_FEATURE = ("https://github.com/witekin/bibliograf/"
+                          "issues/new?template=feature_request.yml")
+FEEDBACK_EMAIL = "feedback@bibliograf.eu"
+
+
+def _feedback_dialog() -> str:
+    """The feedback modal — the SAME markup on both front ends (no dualism), opened
+    from a footer link next to „License & source”. Kept OFF the top of the page on
+    purpose: it is a rarely-used affordance, so it lives one click away in the
+    footer rather than spending vertical space above the workflow. The app only
+    RENDERS two links — a bug/idea to the GitHub issue forms (an account is the spam
+    barrier), anything else to the project alias by mail — and the send happens in
+    the user's browser or mail client, so the app never POSTs (no-network promise,
+    like the update-check consent). The mailto carries the version in its subject
+    (DATA, not the user's data) for easier triage; nothing from the sheet is ever
+    attached."""
+    mail = (f"mailto:{FEEDBACK_EMAIL}"
+            f'?subject={quote(t("html.fb_mail_subject", v=PAGE_VERSION))}')
+    lnk = ' target="_blank" rel="noopener noreferrer"'
+
+    # One choice = a prominent action link with its one-line note UNDERNEATH, not
+    # trailing inline — so the two ways to reach us read as buttons to pick, not a
+    # paragraph to parse. Styled via `.fb-option`/`.fb-link` in styles.py.
+    def option(href, extra, label, note):
+        return (
+            '<div class="fb-option">'
+            '<a class="fb-link" href="' + href + '"' + extra + ">"
+            + label + " →</a>"
+            '<div class="fineprint">' + note + "</div></div>")
+
+    return (
+        '<dialog id="mfeedback"><form method="dialog" class="close">'
+        '<button aria-label="' + t("html.close_aria") + '">×</button></form>'
+        + "<h3>" + t("html.fb_summary") + "</h3>"
+        + "<p>" + t("html.fb_intro") + "</p>"
+        + option(FEEDBACK_ISSUE_BUG, lnk, t("html.fb_bug_link"),
+                 t("html.fb_bug_note"))
+        + option(FEEDBACK_ISSUE_FEATURE, lnk, t("html.fb_feat_link"),
+                 t("html.fb_feat_note"))
+        + option(mail, "", t("html.fb_contact_link"),
+                 t("html.fb_contact_note", mail=FEEDBACK_EMAIL))
+        + "</dialog>")
 
 
 # ------------------------------------------------------------------ whole page --
@@ -1725,15 +1838,20 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
                   else "onclick=\"document.getElementById('mstyle').showModal()\"")
     open_license = ('data-dialog="mlicense"' if browser
                     else "onclick=\"document.getElementById('mlicense').showModal()\"")
-    # Footer trigger for the license/source modal, sitting next to the LinkedIn
-    # attribution. A button (not a link) so it opens the in-page dialog; styled to
-    # read like the surrounding footer text. Inline style is allowed (style-src
-    # 'unsafe-inline'); a proper class lands in styles.py at finalization.
+    open_feedback = ('data-dialog="mfeedback"' if browser
+                     else "onclick=\"document.getElementById('mfeedback').showModal()\"")
+    # Footer trigger for the license/source modal. A button (not a link) so it opens
+    # the in-page dialog; the `.footer-link` class makes it read like the surrounding
+    # footer text.
     footer_licenses = (
-        '<button type="button" ' + open_license
-        + ' style="background:none;border:0;padding:0;font:inherit;color:inherit;'
-        'text-decoration:underline;cursor:pointer">'
+        '<button type="button" class="footer-link" ' + open_license + ">"
         + t("html.footer_licenses") + "</button>")
+    # Feedback trigger, sitting next to the license link in the footer — same plain
+    # footer-text styling. Opens the feedback modal; deliberately low-profile because
+    # it is rarely used.
+    footer_feedback = (
+        '<button type="button" class="footer-link" ' + open_feedback + ">"
+        + t("html.fb_footer_link") + "</button>")
     language_button = ""
     if len(available_languages()) > 1:
         language_button = (
@@ -1875,6 +1993,10 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         footer_text = t("web.privacy")
         step5_hint = t("web.step_generate_hint")
         hiw_block = how_it_works_web()
+        # The offline-download banner sits between the subtitle and „how it works",
+        # www-only (the desktop exe IS the offline app). Default visible; main.js
+        # hides it and reveals the in-section callout once dismissed.
+        dl_banner = _dl_banner()
         # The sheet step becomes upload: a drop zone that is also a file button,
         # then the „new sheet” dialog trigger, then the validation status line.
         file_step = f"""<div class="step-content">
@@ -1941,6 +2063,7 @@ def render_page(view: dict, content: str = "", dialog_: str = "",
         generate_type = "submit"
         generate_extra = ""
         hiw_block = how_it_works()
+        dl_banner = ""    # www-only download banner never touches the desktop page
         # Truthful, transient note after a native-dialog cancel / no-op
         # (dialog_ == "pick-none"): the folder is UNCHANGED, not missing. It removes
         # itself after ~5s so it never lingers or scares. Rendered ONLY on this state,
@@ -2187,6 +2310,12 @@ async function fileChanged() {{
     if (pingFails >= 2) {{
       const dead = document.getElementById('dead');
       if (dead) dead.hidden = false;
+      // One overlay at a time: if the „reopen" (orphan) overlay was up — a stranger
+      // had briefly held the port — drop it now that the port is unreachable, so the
+      // „stopped" overlay is the single current message. Mirrors the orphan branch,
+      // which hides #dead.
+      const orphan = document.getElementById('orphan');
+      if (orphan) orphan.hidden = true;
     }}
   }}
 }}
@@ -2245,6 +2374,26 @@ document.getElementById('update-dismiss')?.addEventListener('click', function ()
   // handles it across restarts).
   if (n) {{ n.dataset.dismissed = v; n.hidden = true; }}
 }});
+
+// „How it works" collapse memory (0.53 onboarding). The server renders
+// <details open>; here we RESTORE the collapsed state on load (clear .open only
+// when the stored flag says so) and WRITE the flag on every toggle. The
+// `toggle` event does NOT bubble, so bind it DIRECTLY to the element — never via a
+// delegated document listener. localStorage can throw (private mode), so both the
+// read and the write are guarded; a summary click still flips .open natively (we
+// never re-implement the toggle, which would double-fire and break keyboard/ARIA).
+(function () {{
+  var hiw = document.getElementById('hiw');
+  if (!hiw) return;
+  try {{
+    if (localStorage.getItem('bibliograf-hiw-collapsed') === '1') hiw.open = false;
+  }} catch (e) {{ /* storage unavailable */ }}
+  hiw.addEventListener('toggle', function () {{
+    try {{
+      localStorage.setItem('bibliograf-hiw-collapsed', hiw.open ? '0' : '1');
+    }} catch (e) {{ /* storage unavailable */ }}
+  }});
+}})();
 </script>"""
         # The desktop-only „server stopped" overlay, full-screen and hidden
         # until the heartbeat's `.catch` reveals it. Reuses the busy-overlay/busy-dialog
@@ -2344,7 +2493,7 @@ document.getElementById('update-dismiss')?.addEventListener('click', function ()
 <h1>{MARK}{PROGRAM_NAME}
     <span class="version">{PAGE_VERSION}</span></h1>
 <p class="subtitle-line">{subtitle}</p>
-{hiw_block}
+{dl_banner}{hiw_block}
 {update_note}{update_consent_line}{boot_block}
 {form_open}
   <ol class="steps">
@@ -2394,10 +2543,7 @@ document.getElementById('update-dismiss')?.addEventListener('click', function ()
   </div>
 </div>
 {down_overlay}
-<p class="footer"><a
-   href="https://www.linkedin.com/in/lukasz-witek/"
-   target="_blank" rel="noopener noreferrer">{PROGRAM_NAME}</a>
-   {PAGE_VERSION} &middot; {footer_licenses}</p>
+<p class="footer">{footer_feedback} &middot; {footer_licenses}</p>
 {page_script}
 </main>{body_scripts}</body></html>"""
     # The em dash in the page content is reduced to a hyphen, as in the composed

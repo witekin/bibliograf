@@ -494,6 +494,27 @@ function on(id, event, handler) {
   if (el) el.addEventListener(event, handler);
 }
 
+// Onboarding state (0.53 A+B): the download banner's dismissal and the „how it
+// works" collapse, both localStorage-backed, client-side only (nothing leaves the
+// tab). rerender() re-runs render_main() (server defaults: banner visible, callout
+// hidden, <details open>) then wire() on EVERY language/profile swap, so any state
+// JS applied is WIPED unless re-applied — hence applyOnboardingState() runs inside
+// wire() and on boot. Idempotent and null-safe: fine to call repeatedly and when
+// the elements are absent. recall()/store() are already try/catch-wrapped.
+function applyOnboardingState() {
+  const banner = $("dl-banner");
+  const callout = $("dl-callout");
+  if (recall("bibliograf-dl-dismissed") === "1") {
+    if (banner) banner.hidden = true;      // hide the top banner…
+    if (callout) callout.hidden = false;   // …and reveal the in-section fallback
+  }
+  // The server renders <details open>; clear .open ONLY when the flag says the
+  // user collapsed it. JS never re-implements the toggle (that double-fires and
+  // breaks native keyboard/ARIA) — it only sets the initial state here.
+  const hiw = $("hiw");
+  if (hiw && recall("bibliograf-hiw-collapsed") === "1") hiw.open = false;
+}
+
 // Delegated document-level listeners: added ONCE (they survive the <main> swap on
 // re-render, so they must not be re-added in wire()). Two jobs the strict CSP took
 // away from inline handlers: opening a dialog from a [data-dialog] button, and
@@ -524,6 +545,23 @@ function wireGlobal() {
     if (e.target.closest('[data-action="confirm-close"]')) {
       const dlg = document.getElementById("mconfirm");
       if (dlg && dlg.open) dlg.close();
+    }
+    // Dismiss the offline-download banner: remember it, hide the banner, reveal
+    // the in-section callout. Click bubbles, so delegation is fine here (unlike the
+    // <details> toggle). If „how it works" is currently collapsed, auto-expand it
+    // (and persist that) so the fallback callout is actually visible — the owner's
+    // choice, so the close button is never a dead control.
+    if (e.target.closest('[data-action="dismiss-dl"]')) {
+      store("bibliograf-dl-dismissed", "1");
+      const banner = $("dl-banner");
+      const callout = $("dl-callout");
+      if (banner) banner.hidden = true;
+      if (callout) callout.hidden = false;
+      const hiw = $("hiw");
+      if (hiw && !hiw.open) {
+        hiw.open = true;                            // fires the toggle listener,
+        store("bibliograf-hiw-collapsed", "0");     // which also persists this
+      }
     }
   });
   document.addEventListener("submit", (e) => {
@@ -562,6 +600,19 @@ function wire() {
   on("annotate", "click", onAnnotate);
   on("new-sheet", "click", onNewSheet);
   // #convert is a data-action button now (wireGlobal handles it).
+
+  // „How it works" collapse memory: the `toggle` event does NOT bubble, so bind
+  // it DIRECTLY to the recreated <details> every render (never via the delegated
+  // document listener). Writes the flag from .open; the initial state is set by
+  // applyOnboardingState() below, not by re-implementing the toggle.
+  const hiw = $("hiw");
+  if (hiw) hiw.addEventListener("toggle", () => {
+    store("bibliograf-hiw-collapsed", hiw.open ? "0" : "1");
+  });
+
+  // Re-apply the persisted onboarding state after every render (render_main resets
+  // to the server defaults). Runs last so the elements it touches are all present.
+  applyOnboardingState();
 }
 
 // --- start --------------------------------------------------------------------
